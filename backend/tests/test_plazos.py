@@ -36,3 +36,16 @@ def test_dias_restantes():
     assert dias_habiles_restantes(date(2026, 9, 25), date(2026, 9, 29), FERIADOS_2026) == 2
     assert dias_habiles_restantes(date(2026, 9, 29), date(2026, 9, 29), FERIADOS_2026) == 0
     assert dias_habiles_restantes(date(2026, 10, 1), date(2026, 9, 29), FERIADOS_2026) == -2
+
+
+def test_reparos_ir2022_con_el_feriado_del_23_de_mayo_de_2025():
+    # Lectura del acta borrador el jueves 15-may-2025; 20 días hábiles (art. 262 RALRTI). El viernes 23-may-2025 fue
+    # feriado (Batalla de Pichincha trasladada), así que el plazo vence el viernes 13-jun-2025, no el 12.
+    libres = {date(2025, 5, 2), date(2025, 5, 23)}
+    assert vencimiento(date(2025, 5, 15), 20, libres) == date(2025, 6, 13)
+    assert vencimiento(date(2025, 5, 15), 20, set()) == date(2025, 6, 12)
+
+
+def test_reparos_ir2021_vencen_el_4_de_agosto_de_2023():
+    # Lectura del borrador IR 2021 el viernes 7-jul-2023; el escrito de reparos entró el 4-ago-2023, el último día.
+    assert vencimiento(date(2023, 7, 7), 20, {date(2023, 8, 11)}) == date(2023, 8, 4)

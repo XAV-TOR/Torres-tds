@@ -4,6 +4,7 @@ import { pct, pedir, usd } from "../api";
 type Resumen = {
   glosas: number; conciliacion_borrador: number; conciliacion_final_estimado: number; conciliacion_por_confirmar: number;
   desvanecido: number; porcentaje_desvanecido: number | null; exito_sobre_impugnado: number | null; glosas_por_confirmar: number;
+  glosas_sin_borrador: number; conciliacion_sin_borrador: number;
 };
 type Paso = { etapa: string; tipo: string; numero: string | null; vencimiento: string | null; estado_plazo: string | null; dias_restantes?: number };
 type Item = { estado: string };
@@ -44,7 +45,8 @@ export default function ResumenExpediente({ expediente, ir }: { expediente: numb
           <div className="kpi"><span>Glosas en el acta borrador</span><b>{usd(r.conciliacion_borrador)}</b></div>
           <div className="kpi"><span>Acta final (estimada)</span><b>{usd(r.conciliacion_final_estimado)}</b>
             {r.glosas_por_confirmar > 0 && <small>{r.glosas_por_confirmar} glosas por confirmar ({usd(r.conciliacion_por_confirmar)})</small>}</div>
-          <div className="kpi verde"><span>Desvanecido</span><b>{usd(r.desvanecido)}</b><small>{pct(r.porcentaje_desvanecido)} del borrador</small></div>
+          <div className="kpi verde"><span>Desvanecido</span><b>{usd(r.desvanecido)}</b><small>{pct(r.porcentaje_desvanecido)} del borrador</small>
+            {r.glosas_sin_borrador > 0 && <small className="aviso">{r.glosas_sin_borrador} glosas ({usd(r.conciliacion_sin_borrador)}) sin acta borrador cargada: el desvanecido solo mide las que tienen las dos etapas</small>}</div>
           <div className="kpi"><span>Éxito sobre lo impugnado</span><b>{pct(r.exito_sobre_impugnado)}</b></div>
         </section>
       )}

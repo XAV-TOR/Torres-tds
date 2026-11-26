@@ -104,6 +104,7 @@ def control_de_folios(archivo: UploadFile = File(...), acto_id: int | None = For
         "paginas_unicas": resultado.paginas_unicas,
         "faltantes": [{"desde": a, "hasta": b} for a, b in resultado.faltantes],
         "duplicadas": [{"pagina_pdf": a, "repite": b} for a, b in resultado.duplicadas],
+        "adicionales": resultado.adicionales,
         "por_verificar": [{"pagina_pdf": p, "desde": a, "hasta": b} for p, (a, b) in resultado.dudosas.items()],
     }
 

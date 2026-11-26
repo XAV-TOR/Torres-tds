@@ -26,4 +26,4 @@ RUN useradd --create-home tds && mkdir -p /expedientes && chown -R tds /app /exp
 USER tds
 WORKDIR /app/backend
 EXPOSE 8000
-CMD ["sh", "-c", "python -m torres_tds.api.migrar && python -m torres_tds.semilla.caso && uvicorn torres_tds.api.app:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers"]
+CMD ["sh", "-c", "python -m torres_tds.api.migrar && python -m torres_tds.plazos.recalcular && python -m torres_tds.semilla.caso && uvicorn torres_tds.api.app:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers"]

@@ -8,7 +8,7 @@ type Glosa = {
 
 const ESTADO: Record<string, string> = {
   RATIFICADA: "Ratificada", REDUCIDA: "Reducida", DESVANECIDA: "Desvanecida", POR_CONFIRMAR: "Por confirmar",
-  RECLASIFICACION: "Reclasificación",
+  RECLASIFICACION: "Reclasificación", SIN_BORRADOR: "Sin borrador cargado",
 };
 
 export default function Glosas({ expediente }: { expediente: number }) {

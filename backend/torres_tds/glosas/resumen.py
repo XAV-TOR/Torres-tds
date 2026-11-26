@@ -1,7 +1,8 @@
 """Indicadores de un expediente: lo glosado en el borrador, lo que quedó en el acta final y lo que se desvaneció.
 
 Las glosas sin valor final (por ejemplo, porque faltan páginas del acta) se estiman con su valor del borrador y se
-reportan aparte, para que el indicador nunca esconda lo que no se ha confirmado.
+reportan aparte, para que el indicador nunca esconda lo que no se ha confirmado. Las glosas con valor final pero sin
+borrador cargado (SIN_BORRADOR) suman al acta final y no al desvanecimiento, que solo se mide donde hay dos etapas.
 """
 
 from __future__ import annotations
@@ -30,7 +31,9 @@ def resumen(conn, expediente_id: int) -> dict:
     confirmado = sum((g["valor_final"] for g in conc if g["valor_final"] is not None), CERO)
     por_confirmar = sum((g["valor_borrador"] or CERO for g in conc if g["valor_final"] is None), CERO)
     estimado = confirmado + por_confirmar
-    desvanecido = borrador - estimado
+    sin_borrador = sum((g["valor_final"] for g in conc if g["valor_borrador"] is None and g["valor_final"] is not None),
+                       CERO)
+    desvanecido = borrador - (estimado - sin_borrador)
     impugnado = sum((g["valor_borrador"] or CERO for g in conc if g["postura"] in ("IMPUGNA", "PARCIAL")), CERO)
 
     por_causal: dict[str, dict] = {}
@@ -38,7 +41,7 @@ def resumen(conn, expediente_id: int) -> dict:
         c = por_causal.setdefault(g["causal"] or "Sin causal", {"borrador": CERO, "desvanecido": CERO, "glosas": 0})
         c["glosas"] += 1
         c["borrador"] += g["valor_borrador"] or CERO
-        if g["valor_final"] is not None:
+        if g["valor_final"] is not None and g["valor_borrador"] is not None:
             c["desvanecido"] += (g["valor_borrador"] or CERO) - g["valor_final"]
 
     return {
@@ -52,6 +55,8 @@ def resumen(conn, expediente_id: int) -> dict:
         "impugnado": impugnado,
         "exito_sobre_impugnado": _pct(desvanecido, impugnado),
         "glosas_por_confirmar": sum(1 for g in lista if g["estado"] == "POR_CONFIRMAR"),
+        "conciliacion_sin_borrador": sin_borrador,
+        "glosas_sin_borrador": sum(1 for g in lista if g["estado"] == "SIN_BORRADOR"),
         "por_causal": por_causal,
     }
 

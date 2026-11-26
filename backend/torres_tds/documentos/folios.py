@@ -41,6 +41,7 @@ class ResultadoFolios:
     duplicadas: list[tuple[int, int]]               # (página PDF repetida, página PDF original)
     corregidas: list[int] = field(default_factory=list)   # páginas PDF cuyo número se dedujo (no se leyó bien)
     dudosas: dict[int, tuple[int, int]] = field(default_factory=dict)  # página PDF -> rango posible: verificar a mano
+    adicionales: list[int] = field(default_factory=list)  # páginas PDF después de la última, sin folio (anexos)
 
     @property
     def paginas_unicas(self) -> int:
@@ -61,6 +62,9 @@ class ResultadoFolios:
             partes.append(f"{len(self.duplicadas)} páginas duplicadas")
         if self.dudosas:
             partes.append(f"{len(self.dudosas)} páginas por verificar a mano")
+        if self.adicionales:
+            partes.append(f"{len(self.adicionales)} hojas adicionales al final sin folio "
+                          f"(PDF {_rango(self.adicionales[0], self.adicionales[-1])}: anexos o razón de notificación)")
         return "; ".join(partes)
 
 
@@ -118,13 +122,28 @@ def controlar(lecturas: list[Lectura], textos: list[str] | None = None,
         if l.numero != numero:
             corregidas.append(l.pagina_pdf)
 
+    # Al final del acto pueden venir hojas sin «Página X de N» (anexos, razón de notificación, hojas en blanco):
+    # no son páginas del acto y no se numeran más allá del total declarado.
+    adicionales = []
+    if total:
+        for l in reversed(unicas):
+            if asignacion[l.pagina_pdf] > total and not valida(l):
+                adicionales.append(l.pagina_pdf)
+                del asignacion[l.pagina_pdf]
+                if l.pagina_pdf in corregidas:
+                    corregidas.remove(l.pagina_pdf)
+            else:
+                break
+        adicionales.reverse()
+        unicas = [l for l in unicas if l.pagina_pdf in asignacion]
+
     dudosas = _resolver_bordes(unicas, asignacion, total)
     presentes = set(asignacion.values())
     tope = total or (max(presentes) if presentes else 0)
     faltantes = _rangos(sorted(set(range(1, tope + 1)) - presentes))
     return ResultadoFolios(total_declarado=total, paginas_pdf=len(lecturas), asignacion=asignacion,
                            faltantes=faltantes, duplicadas=sorted(duplicadas.items()), corregidas=corregidas,
-                           dudosas=dudosas)
+                           dudosas=dudosas, adicionales=adicionales)
 
 
 def _resolver_bordes(unicas: list[Lectura], asignacion: dict[int, int], total: int | None) -> dict[int, tuple[int, int]]:

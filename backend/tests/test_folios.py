@@ -62,3 +62,12 @@ def test_acta_borrador_completa():
     assert r.paginas_unicas == 290
     assert r.faltantes == [] and r.duplicadas == [] and r.dudosas == {}
     assert all(r.asignacion[p] == p for p in r.asignacion)
+
+
+def test_hojas_sin_folio_al_final_no_son_paginas_del_acta():
+    # Acta IR 2021: 507 páginas numeradas completas + 5 hojas finales sin pie (anexo de pronto pago y una en blanco).
+    r = controlar(cargar("lecturas_acta_2021.txt"), total=507)
+    assert r.faltantes == []
+    assert r.paginas_unicas == 507
+    assert r.adicionales == [508, 509, 510, 511, 512]
+    assert max(r.asignacion.values()) == 507

@@ -95,3 +95,18 @@ def test_items_y_bitacora(conn):
     assert {h["campo"] for h in cambios} == {"estado", "entregado_en", "observacion"}
     assert all(h["usuario"] == "abogado" for h in cambios)
     assert next(h for h in cambios if h["campo"] == "estado")["anterior"] == "POR_VERIFICAR"
+
+
+def test_nuevo_feriado_recalcula_el_plazo_y_queda_en_bitacora(conn):
+    from torres_tds.plazos.recalcular import recalcular
+
+    migrar(conn, salida=io.StringIO())
+    exp = importar(conn, CASO, "prueba")["expediente_id"]
+    plazo = conn.execute("select p.id, p.vencimiento from plazo p join acto a on a.id = p.acto_id "
+                         "where a.expediente_id = %s and p.ampliacion_de is null", (exp,)).fetchone()
+    assert plazo[1] == date(2026, 9, 21)
+    assert recalcular(conn) == []                                  # sin cambios en el calendario no toca nada
+    conn.execute("insert into feriado (fecha, ambito, descripcion) values ('2026-09-10', 'NACIONAL', 'prueba')")
+    assert recalcular(conn)[0] == (plazo[0], date(2026, 9, 21), date(2026, 9, 22))
+    assert conn.execute("select valor_anterior, valor_nuevo from registro_cambio where tabla = 'plazo' and "
+                        "registro_id = %s order by id desc limit 1", (plazo[0],)).fetchone() == ("2026-09-21", "2026-09-22")
