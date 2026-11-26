@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: torres_tds
+      POSTGRES_USER: torres
+      POSTGRES_PASSWORD: torres_local_dev
+    ports:
+      - "5433:5432"          # 5433 para no chocar con la base de Torres BMS
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U torres -d torres_tds"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+volumes:
+  pgdata:

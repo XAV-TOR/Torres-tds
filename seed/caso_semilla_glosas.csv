@@ -1,0 +1,39 @@
+id,casilla,seccion,concepto,causal,afecta,valor_borrador,valor_acta_final,postura,reparos,ref_borrador,ref_acta_final
+1,7004,3.6.2.2.1,Compras locales sin bancarización,Bancarización,Conciliación tributaria,12976.04,3571.43,Impugna,Sí,C.8 / p.33,"C.8, 8A / p.34–45"
+2,7004,3.6.2.2.2 lit. a,Mercadería comprada en 2022 y no vendida en 2022,Imputación a ingresos del ejercicio,Conciliación tributaria,264322.1,264322.1,Acepta,No,C.12 / p.41–47,C.9–16 / p.45–54
+3,7004,3.6.2.2.2 lit. b,Costos no imputados a los ingresos,Imputación a ingresos del ejercicio,Conciliación tributaria,49612.18,49612.18,Acepta,No,C.17–18 / p.47–54,C.17–18 / p.54–61
+4,7007,3.6.2.3.1.1,Importaciones no imputables a ingresos gravados 2022,Imputación a ingresos del ejercicio,Conciliación tributaria,167643.04,167643.04,Acepta,Parcial,C.24–26 / p.54–77,C.22–26 / p.74–110
+5,7007,3.6.2.3.1.2,Importaciones: costos no imputables a ingresos gravados,Imputación a ingresos del ejercicio,Conciliación tributaria,73831.54,71976.14,Acepta,Parcial,C.27–28 / p.77–80,"C.27, 28, 28A / p.110–123"
+6,7007,3.6.2.3.2,Importaciones no bancarizadas en su totalidad,Bancarización,Conciliación tributaria,6570.46,6570.46,Impugna,No,C.29–30 / p.83–85,C.29–31 / p.123–128
+7,7047,3.6.3.1,Aportes: gasto inexistente,Diferencia contable,Estado de resultados,285.95,285.95,Acepta,No,C.33 / p.86–87,"C.33, 36 / p.129–130"
+8,7047,3.6.3.1.1,Aporte patronal reconocido a favor,Diferencia contable,Estado de resultados,-1468.67,-1468.67,Acepta,No,C.34 / p.101,"C.34, 37 / p.131–146"
+9,7047,3.6.3.1.1,Aporte patronal no pagado al IESS,Sin sustento documental,Conciliación tributaria,5896.01,5896.01,Por definir,No,C.34 / p.89–101,"C.34, 37 / p.131–146"
+10,7047,3.6.3.1.2,Fondos de reserva pagados al mandatario,No relacionado con la actividad,Conciliación tributaria,2107.25,2107.25,Acepta,No,C.35 / p.101–106,"C.35, 37 / p.146–151"
+11,7044,3.6.3.2,Beneficios sociales pagados al representante legal,No relacionado con la actividad,Conciliación tributaria,3587.19,3587.19,Acepta,No,C.38–39 / p.108,C.38–39 / p.152–154
+12,7188,3.6.3.3.1,Arriendos de otro ejercicio y sin bancarización,Bancarización,Conciliación tributaria,22140,22140,Parcial,No,C.41 / p.108–115,"C.41–42, 45 / p.154–161"
+13,7176 / 7188 / 7248,3.6.3.3.2 y 3.6.3.5 lit. c,Reclasificaciones de transporte a arriendo y a otros gastos,Reclasificación,Reclasificación,0,0,Acepta,No,"C.44, 60 / p.116, 171","C.44, 60 / p.161–162, 219"
+14,7191,3.6.3.4,Suministros: gasto duplicado o inexistente,Diferencia contable,Estado de resultados,430.43,430.43,Acepta,No,C.48 / p.119,"C.46–48, 55 / p.162–165"
+15,7191,3.6.3.4.1,Insumos que no corresponden a la actividad,No relacionado con la actividad,Conciliación tributaria,2773.31,2773.31,Parcial,No,C.50 / p.120–148,C.49–50 / p.166–196
+16,7191,3.6.3.4.2 lit. a,Gastos imputables a otro ejercicio,Imputación a ingresos del ejercicio,Conciliación tributaria,7400.48,7400.48,Acepta,No,C.51 / p.149,C.51 / p.196–200
+17,7191,3.6.3.4.2 lit. b,Documentación no presentada,Sin sustento documental,Conciliación tributaria,562.03,562.03,Por definir,No,C.52 / p.153,C.52 / p.200–201
+18,7191,3.6.3.4.3,Gastos de vehículos que no son de la empresa,No relacionado con la actividad,Conciliación tributaria,322.09,322.09,Impugna,No,C.53 / p.153–157,C.53 / p.202–206
+19,7191,3.6.3.4.4,Suministros sin bancarización,Bancarización,Conciliación tributaria,9625.01,0,Impugna,Sí,C.54 / p.158–159,"C.54, 54A / p.206–209"
+20,7176,3.6.3.5 lit. a,Transporte sin sustento de pago,Bancarización,Conciliación tributaria,13872.87,0,Impugna,Sí,C.59 / p.164,"C.59, 59A / p.211–215"
+21,7176,3.6.3.5 lit. b.1,Transporte que no generó renta,No relacionado con la actividad,Conciliación tributaria,1800,1800,Impugna,No,— / p.167,C.60 / p.216–218
+22,7176,3.6.3.5 lit. b.2,Transporte que no generó renta,No relacionado con la actividad,Conciliación tributaria,2560,2560,Impugna,No,— / p.167–168,C.60 / p.218–219
+23,7197,3.6.3.6,Nota de crédito no declarada,Diferencia contable,Estado de resultados,107.14,107.14,Acepta,No,C.64 / p.174,C.69 / p.245
+24,7197,3.6.3.6.1,Mantenimiento de vehículos que no son de la empresa,No relacionado con la actividad,Conciliación tributaria,2183.9,2183.9,Impugna,No,C.65 / p.175–180,p.222–231
+25,7197,3.6.3.6.2 lit. a,Mantenimiento sin documentación,Sin sustento documental,Conciliación tributaria,15981,15981,Impugna,No,C.66 / p.183,"C.66, 67A / p.231–237"
+26,7197,3.6.3.6.2 lit. b,Cheque no presentado,Bancarización,Conciliación tributaria,1571.43,0,Impugna,Sí,C.67 / p.184–185,C.67 / p.234–237
+27,7197,3.6.3.6.3,Mantenimiento sin bancarización total o parcial,Bancarización,Conciliación tributaria,26388.64,1246.5,Impugna,Sí,C.68 / p.188–192,"C.68, 68A / p.237–245"
+28,7248,3.6.3.7.1,Alarma en inmueble que no es de la empresa,Parte relacionada,Conciliación tributaria,494.71,494.71,Impugna,No,C.74 / p.199–203,C.73–74 / p.249–256
+29,7248,3.6.3.7.2.1,Gastos varios: facturas electrónicas ajenas a la actividad,No relacionado con la actividad,Conciliación tributaria,2624.5,2624.5,Impugna,No,C.77 / p.207–216,C.76–77 / p.257–269
+30,7248,3.6.3.7.2.2 lit. a,Gastos de vehículos que no son de la empresa,No relacionado con la actividad,Conciliación tributaria,241,241,Acepta,No,C.79 / p.219,C.78–80 / p.270–273
+31,7248,3.6.3.7.2.2 lit. b,Local de eventos,No relacionado con la actividad,Conciliación tributaria,2100,2100,Impugna,No,C.80 / p.221,C.80–81 / p.273–275
+32,7248,3.6.3.7.2.2 lit. c,Gastos en vivienda,No relacionado con la actividad,Conciliación tributaria,4608.75,4608.75,Acepta,No,— / p.222–225,C.81–82 / p.275–278
+33,7248,3.6.3.7.2.2 lit. d,Gastos no sustentados,Sin sustento documental,Conciliación tributaria,250.73,250.73,Acepta,No,C.82 / p.226,C.82 / p.278–280
+34,7248,3.6.3.7.3.1,Adecuaciones de local en inmueble del relacionado,Parte relacionada,Conciliación tributaria,61189.69,,Por definir,No,C.86 / p.233–255,C.83–86 y sig. / p.280–343
+35,7248,3.6.3.7.3.2,Adquisiciones en otra dirección,Parte relacionada,Conciliación tributaria,14085.72,,Por definir,No,C.88–89 / p.263–272,p.307–343
+36,7248,3.6.3.7.4,Operaciones reclasificadas a la 7248 en otra dirección,Parte relacionada,Conciliación tributaria,59.31,,Impugna,No,C.91 / p.273–274,p.307–343
+37,7248,3.6.3.7.3.3,Factura ya declarada en la casilla 7004,Diferencia contable,Estado de resultados,2509.93,,Acepta,No,C.90 / p.272–275,p.307–343
+38,857,3.8.1,Retenciones en la fuente sin comprobante,Crédito tributario,Crédito tributario,50.15,,Acepta,No,p.279–282,p.307–343

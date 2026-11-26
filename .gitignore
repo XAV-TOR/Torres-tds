@@ -1,0 +1,9 @@
+# Nunca subir expedientes ni documentos reales de clientes
+expedientes/
+datos_clientes/
+*.pdf
+*.dump
+.env
+__pycache__/
+node_modules/
+dist/
