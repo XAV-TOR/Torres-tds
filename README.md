@@ -15,12 +15,26 @@ La lectura de actas (control de folios, OCR y extracción) corre en local; los e
 
 ## Estado
 
-- **Fase 0 (en curso):** esquema base (`db/001_nucleo.sql`), caso semilla anonimizado (`seed/`), hoja de ruta (`docs/`).
+- **Fase 0 (hecha):** esquema base, caso semilla anonimizado, hoja de ruta.
+- **Fase 1 (en curso, rama `fase-1-app`):** API y pantalla con expedientes, glosas por etapa e indicadores; control de
+  folios de actas escaneadas (lee «Página X de N», detecta hojas faltantes, lotes duplicados y páginas que hay que
+  verificar a mano) con huella SHA-256 y texto OCR por página.
 
-## Levantar la base de datos
+## Levantar todo con Docker
 
 ```bash
-docker compose up -d       # PostgreSQL 16 en el puerto 5433, con el esquema cargado
+docker compose up -d --build        # base de datos + aplicación en http://localhost:8001
+```
+
+Al arrancar, la app aplica las migraciones y carga el caso semilla. La documentación de la API queda en
+http://localhost:8001/api/docs. Puertos distintos a los de Torres BMS (8001 y 5433) para que ambos corran a la vez.
+
+## Pruebas
+
+```bash
+cd backend
+pytest                                                      # control de folios (sin base de datos)
+TORRES_TDS_DB_PRUEBAS=postgresql://torres:torres_local_dev@localhost:5433/postgres pytest   # + migraciones y caso semilla
 ```
 
 ## Reglas

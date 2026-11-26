@@ -6,14 +6,29 @@ services:
       POSTGRES_USER: torres
       POSTGRES_PASSWORD: torres_local_dev
     ports:
-      - "5433:5432"          # 5433 para no chocar con la base de Torres BMS
+      - "5433:5432"          # 5433 para no chocar con la base de Torres BMS (5432)
     volumes:
-      - pgdata:/var/lib/postgresql/data
-      - ./db:/docker-entrypoint-initdb.d:ro   # provisional: en la fase 1 la app aplica las migraciones al arrancar, como en Torres BMS
+      - pgdata:/var/lib/postgresql/data       # el esquema lo crea la app al arrancar (migraciones)
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U torres -d torres_tds"]
       interval: 3s
       timeout: 3s
       retries: 40
+
+  app:
+    build: .
+    environment:
+      TORRES_TDS_DB: postgresql://torres:torres_local_dev@db:5432/torres_tds
+    ports:
+      - "8001:8000"          # 8001 para no chocar con Torres BMS (8000)
+    volumes:
+      # Documentos de los expedientes: viven en este volumen, nunca en el repositorio
+      - expedientes:/expedientes
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   pgdata:
+  expedientes:

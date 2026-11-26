@@ -1,0 +1,56 @@
+/* Torres TDS — manual de marca vigente: azul #004987, gris #76777A, blanco; Century Gothic títulos, Calibri texto */
+:root {
+  --azul: #004987;
+  --gris: #76777a;
+  --fondo: #f4f6f9;
+  --linea: #dfe3ea;
+  --verde: #1e7b4a;
+  --naranja: #b45f06;
+  --rojo: #b3261e;
+  font-family: Calibri, "Segoe UI", Arial, sans-serif;
+  color: #1d2733;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); }
+h1, h2, h3, .marca strong { font-family: "Century Gothic", "Futura", Calibri, sans-serif; }
+h1 { font-size: 22px; color: var(--azul); margin: 0 0 18px; }
+h2 { font-size: 17px; color: var(--azul); margin: 0 0 10px; }
+
+.app { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+.menu { background: var(--azul); color: #fff; padding: 18px 14px; }
+.marca { display: flex; gap: 10px; align-items: center; margin-bottom: 26px; }
+.marca img { width: 38px; }
+.marca span { display: block; font-size: 12px; opacity: .8; }
+.menu h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
+.menu button { display: block; width: 100%; text-align: left; background: none; border: 0; color: #fff; padding: 9px 10px;
+  border-radius: 6px; cursor: pointer; font: inherit; }
+.menu button small { display: block; opacity: .75; font-size: 12px; }
+.menu button:hover { background: rgba(255,255,255,.1); }
+.menu button.activo { background: #fff; color: var(--azul); }
+
+main { padding: 24px 28px; overflow: auto; }
+section { margin-bottom: 24px; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.kpi { background: #fff; border: 1px solid var(--linea); border-left: 4px solid var(--azul); border-radius: 8px; padding: 12px 14px; }
+.kpi span { display: block; color: var(--gris); font-size: 13px; }
+.kpi b { display: block; font-size: 22px; margin-top: 4px; }
+.kpi small { color: var(--gris); }
+.kpi.verde { border-left-color: var(--verde); }
+.kpi.verde b { color: var(--verde); }
+
+.tarjeta { background: #fff; border: 1px solid var(--linea); border-radius: 8px; padding: 16px 18px; }
+.folios { margin-top: 10px; }
+.aviso { color: var(--naranja); }
+
+.tabla { max-height: 60vh; overflow: auto; background: #fff; border: 1px solid var(--linea); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th { position: sticky; top: 0; background: #eef2f7; color: var(--azul); text-align: left; padding: 8px 10px; }
+td { padding: 7px 10px; border-top: 1px solid var(--linea); vertical-align: top; }
+tr:hover td { background: #f0f5fb; }
+.num { text-align: right; white-space: nowrap; }
+
+.estado { padding: 2px 9px; border-radius: 10px; font-size: 12px; white-space: nowrap; background: #e8eaee; }
+.estado.desvanecida { background: #dff1e6; color: var(--verde); }
+.estado.reducida { background: #e6f0e9; color: var(--verde); }
+.estado.ratificada { background: #f9e5e3; color: var(--rojo); }
+.estado.por_confirmar { background: #fbeedd; color: var(--naranja); }
