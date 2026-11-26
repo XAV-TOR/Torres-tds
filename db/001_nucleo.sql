@@ -105,7 +105,7 @@ CREATE TABLE glosa (
 CREATE TABLE glosa_valor (
     glosa_id        BIGINT NOT NULL REFERENCES glosa(id),
     acto_id         BIGINT NOT NULL REFERENCES acto(id),
-    monto           NUMERIC(16,2),             -- NULL = no consta (p. ej. página faltante)
+    monto           NUMERIC(18,2),             -- NULL = no consta (p. ej. página faltante)
     cuadro          TEXT,
     pagina          TEXT,
     PRIMARY KEY (glosa_id, acto_id)
@@ -152,9 +152,9 @@ CREATE TABLE pago (
     id              BIGSERIAL PRIMARY KEY,
     expediente_id   BIGINT NOT NULL REFERENCES expediente(id),
     fecha           DATE NOT NULL,
-    impuesto        NUMERIC(16,2),
-    intereses       NUMERIC(16,2),
-    recargos        NUMERIC(16,2),
+    impuesto        NUMERIC(18,2),
+    intereses       NUMERIC(18,2),
+    recargos        NUMERIC(18,2),
     remision        TEXT
 );
 

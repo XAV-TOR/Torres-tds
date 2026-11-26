@@ -9,7 +9,7 @@ services:
       - "5433:5432"          # 5433 para no chocar con la base de Torres BMS
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./db:/docker-entrypoint-initdb.d:ro   # provisional: en la fase 1 la app aplica las migraciones al arrancar, como en Torres BMS
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U torres -d torres_tds"]
       interval: 3s

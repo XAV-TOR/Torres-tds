@@ -15,7 +15,7 @@ La lectura de actas (control de folios, OCR y extracción) corre en local; los e
 
 ## Estado
 
-- **Fase 0 (en curso):** esquema base (`db/schema.sql`), caso semilla anonimizado (`seed/`), hoja de ruta (`docs/`).
+- **Fase 0 (en curso):** esquema base (`db/001_nucleo.sql`), caso semilla anonimizado (`seed/`), hoja de ruta (`docs/`).
 
 ## Levantar la base de datos
 
