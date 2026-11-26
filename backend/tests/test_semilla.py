@@ -6,10 +6,8 @@ y borra su propia base de datos.
 
 import io
 import os
-import uuid
 from decimal import Decimal
 
-import psycopg
 import pytest
 
 from torres_tds.api.migrar import migrar
@@ -20,24 +18,10 @@ URL = os.environ.get("TORRES_TDS_DB_PRUEBAS")
 pytestmark = pytest.mark.skipif(not URL, reason="defina TORRES_TDS_DB_PRUEBAS para las pruebas con base de datos")
 
 
-@pytest.fixture()
-def conn():
-    nombre = f"tds_prueba_{uuid.uuid4().hex[:8]}"
-    with psycopg.connect(URL, autocommit=True) as admin:
-        admin.execute(f'create database "{nombre}"')
-    url = psycopg.conninfo.make_conninfo(URL, dbname=nombre)
-    try:
-        with psycopg.connect(url, autocommit=True) as c:
-            yield c
-    finally:
-        with psycopg.connect(URL, autocommit=True) as admin:
-            admin.execute(f'drop database "{nombre}" with (force)')
-
-
 def test_migraciones_idempotentes(conn):
-    assert migrar(conn, salida=io.StringIO()) == ["001_nucleo.sql"]
+    assert migrar(conn, salida=io.StringIO()) == ["001_nucleo.sql", "002_cronologia_requerimientos.sql"]
     assert migrar(conn, salida=io.StringIO()) == []
-    assert conn.execute("select count(*) from etapa").fetchone()[0] == 11
+    assert conn.execute("select count(*) from etapa").fetchone()[0] == 16
 
 
 def test_caso_semilla_cuadra_con_la_matriz(conn):

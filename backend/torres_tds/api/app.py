@@ -8,14 +8,19 @@ from __future__ import annotations
 import os
 import shutil
 import tempfile
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 from ..documentos import folios
 from ..glosas import resumen as glosas_resumen
+from ..plazos import calendario
+from ..procesos import cronologia, importar
 from .db import conexion
 
 app = FastAPI(title="Torres TDS", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
@@ -101,6 +106,137 @@ def control_de_folios(archivo: UploadFile = File(...), acto_id: int | None = For
         "duplicadas": [{"pagina_pdf": a, "repite": b} for a, b in resultado.duplicadas],
         "por_verificar": [{"pagina_pdf": p, "desde": a, "hasta": b} for p, (a, b) in resultado.dudosas.items()],
     }
+
+
+# --- Expediente desde la orden: cronología, requerimientos, plazos y bitácora ---------------------------------------
+USUARIO = os.environ.get("TORRES_TDS_USUARIO", "usuario local")   # hasta que exista el inicio de sesión
+
+
+class NuevoExpediente(BaseModel):
+    ruc: str = Field(min_length=10, max_length=13)
+    razon_social: str
+    impuesto: str
+    ejercicio: int
+    administracion: str | None = None
+    orden_numero: str
+    orden_emision: date | None = None
+    orden_notificacion: date | None = None
+    auditor_responsable: str | None = None
+    auditor_alterno: str | None = None
+    contador_ejercicio: str | None = None
+    contador_actual: str | None = None
+
+
+class NuevoActo(BaseModel):
+    etapa: str
+    numero: str | None = None
+    asunto: str | None = None
+    origen: str = "SRI"
+    tramite: str | None = None
+    firmado_por: str | None = None
+    responde_a: int | None = None
+    fecha_emision: date | None = None
+    fecha_notificacion: date | None = None
+    plazo_dias: int | None = None
+    plazo_fuente: str | None = None
+    amplia_plazo_de: int | None = None
+    cumple_plazo: int | None = None          # id del plazo que este escrito cumple
+
+
+class Item(BaseModel):
+    numero: str
+    descripcion: str
+    casilla: str | None = None
+    monto_referencia: Decimal | None = None
+    responsable: str | None = None
+
+
+class CambioItem(BaseModel):
+    estado: str | None = None
+    entregado_en: int | None = None
+    responsable: str | None = None
+    observacion: str | None = None
+
+
+def _valor(e: ValueError):
+    raise HTTPException(400, str(e))
+
+
+@app.post("/api/expedientes")
+def abrir_expediente(datos: NuevoExpediente, conn=Depends(conexion)):
+    try:
+        return {"expediente_id": cronologia.abrir_expediente(conn, usuario=USUARIO, **datos.model_dump())}
+    except ValueError as e:
+        _valor(e)
+
+
+@app.get("/api/expedientes/{expediente_id}/cronologia")
+def ver_cronologia(expediente_id: int, conn=Depends(conexion)):
+    _expediente(conn, expediente_id)
+    return cronologia.cronologia(conn, expediente_id)
+
+
+@app.post("/api/expedientes/{expediente_id}/actos")
+def registrar_acto(expediente_id: int, datos: NuevoActo, conn=Depends(conexion)):
+    _expediente(conn, expediente_id)
+    campos = datos.model_dump()
+    cumple = campos.pop("cumple_plazo")
+    try:
+        with conn.transaction():
+            acto = cronologia.registrar_acto(conn, expediente_id=expediente_id, usuario=USUARIO, **campos)
+            if cumple:
+                cronologia.cumplir_plazo(conn, cumple, datos.fecha_emision or datos.fecha_notificacion or date.today(),
+                                         USUARIO)
+    except ValueError as e:
+        _valor(e)
+    return {"acto_id": acto}
+
+
+@app.post("/api/actos/{acto_id}/items")
+def agregar_items(acto_id: int, items: list[Item], conn=Depends(conexion)):
+    if not conn.execute("select 1 from acto where id = %s and etapa = 'REQUERIMIENTO'", (acto_id,)).fetchone():
+        raise HTTPException(404, "requerimiento no encontrado")
+    with conn.transaction():
+        return {"items": cronologia.agregar_items(conn, acto_id, [i.model_dump() for i in items], USUARIO)}
+
+
+@app.get("/api/expedientes/{expediente_id}/requerimientos")
+def ver_items(expediente_id: int, conn=Depends(conexion)):
+    _expediente(conn, expediente_id)
+    return cronologia.items(conn, expediente_id)
+
+
+@app.patch("/api/items/{item_id}")
+def cambiar_item(item_id: int, cambios: CambioItem, conn=Depends(conexion)):
+    try:
+        cronologia.actualizar_item(conn, item_id, cambios.model_dump(exclude_unset=True), USUARIO)
+    except ValueError as e:
+        _valor(e)
+    return {"ok": True}
+
+
+@app.get("/api/expedientes/{expediente_id}/bitacora")
+def ver_bitacora(expediente_id: int, conn=Depends(conexion)):
+    _expediente(conn, expediente_id)
+    return cronologia.historial(conn, expediente_id)
+
+
+@app.get("/api/plazos/calcular")
+def calcular_plazo(notificacion: date, dias: int, conn=Depends(conexion)):
+    """Calculadora: vencimiento de un plazo en días hábiles desde una notificación."""
+    try:
+        return {"vencimiento": calendario.vencimiento(notificacion, dias, cronologia.feriados(conn))}
+    except ValueError as e:
+        _valor(e)
+
+
+@app.post("/api/importar")
+def importar_expediente(datos: dict, conn=Depends(conexion)):
+    """Carga un expediente completo desde el JSON descrito en procesos/importar.py (datos fuera del repositorio)."""
+    try:
+        return importar.importar(conn, datos, USUARIO)
+    except (ValueError, KeyError) as e:
+        raise HTTPException(400, f"no se pudo importar: {e}")
 
 
 def _texto_rangos(rangos: list[tuple[int, int]]) -> str | None:

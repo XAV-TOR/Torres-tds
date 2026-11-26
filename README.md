@@ -16,9 +16,13 @@ La lectura de actas (control de folios, OCR y extracción) corre en local; los e
 ## Estado
 
 - **Fase 0 (hecha):** esquema base, caso semilla anonimizado, hoja de ruta.
-- **Fase 1 (en curso, rama `fase-1-app`):** API y pantalla con expedientes, glosas por etapa e indicadores; control de
-  folios de actas escaneadas (lee «Página X de N», detecta hojas faltantes, lotes duplicados y páginas que hay que
-  verificar a mano) con huella SHA-256 y texto OCR por página.
+- **Fase 1 (en curso, rama `fase-1-app`):**
+  - Expediente desde la orden de determinación, con cronología de actos del SRI y escritos del contribuyente.
+  - Requerimientos de información con sus ítems (qué pidió el SRI, qué se entregó, con qué trámite, quién responde).
+  - Plazos en días hábiles con feriados como datos y ampliaciones controladas (máximo la mitad, art. 161 COA).
+  - Representante legal con vigencia, bitácora de cada cambio, glosas por etapa e indicadores.
+  - Control de folios de actas escaneadas con huella SHA-256 y texto OCR por página.
+  - Importación de un expediente completo desde JSON (`POST /api/importar`); los datos de clientes nunca van al repositorio.
 
 ## Levantar todo con Docker
 

@@ -1,58 +1,28 @@
 import { useEffect, useState } from "react";
+import { enviar, Expediente, pedir } from "./api";
+import Bitacora from "./vistas/Bitacora";
+import ControlFolios from "./vistas/ControlFolios";
+import Cronologia from "./vistas/Cronologia";
+import Glosas from "./vistas/Glosas";
+import Requerimientos from "./vistas/Requerimientos";
+import ResumenExpediente from "./vistas/Resumen";
 
-type Expediente = { id: number; ruc: string; razon_social: string; impuesto: string; ejercicio: number; estado: string };
-type Glosa = {
-  id: number; casilla: string; seccion: string; concepto: string; causal: string; afecta: string;
-  valor_borrador: number | null; valor_final: number | null; estado: string; postura: string | null;
-};
-type Resumen = {
-  conciliacion_borrador: number; conciliacion_final_estimado: number; conciliacion_por_confirmar: number;
-  desvanecido: number; porcentaje_desvanecido: number | null; exito_sobre_impugnado: number | null;
-  glosas_por_confirmar: number;
-};
-type Folios = {
-  sha256: string; resumen: string; paginas_pdf: number; paginas_unicas: number; total_declarado: number | null;
-  faltantes: { desde: number; hasta: number }[]; duplicadas: { pagina_pdf: number; repite: number }[];
-  por_verificar: { pagina_pdf: number; desde: number; hasta: number }[];
-};
-
-const usd = (v: number | null | undefined) =>
-  v === null || v === undefined ? "—" : v.toLocaleString("es-EC", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-const pct = (v: number | null | undefined) =>
-  v === null || v === undefined ? "—" : `${v.toLocaleString("es-EC", { maximumFractionDigits: 1 })} %`;
-
-const ESTADO: Record<string, string> = {
-  RATIFICADA: "Ratificada", REDUCIDA: "Reducida", DESVANECIDA: "Desvanecida",
-  POR_CONFIRMAR: "Por confirmar", RECLASIFICACION: "Reclasificación",
-};
-
-async function pedir<T>(ruta: string, init?: RequestInit): Promise<T> {
-  const r = await fetch(ruta, init);
-  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? `Error ${r.status}`);
-  return r.json();
-}
+const VISTAS = [
+  ["resumen", "Resumen"], ["cronologia", "Cronología y plazos"], ["requerimientos", "Requerimientos"],
+  ["glosas", "Glosas"], ["documentos", "Documentos"], ["bitacora", "Bitácora"],
+] as const;
 
 export default function App() {
   const [expedientes, setExpedientes] = useState<Expediente[]>([]);
   const [actual, setActual] = useState<number | null>(null);
-  const [glosas, setGlosas] = useState<Glosa[]>([]);
-  const [resumen, setResumen] = useState<Resumen | null>(null);
+  const [vista, setVista] = useState<string>("resumen");
+  const [nuevo, setNuevo] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    pedir<Expediente[]>("/api/expedientes")
-      .then((lista) => { setExpedientes(lista); if (lista.length) setActual(lista[0].id); })
-      .catch((e) => setError(e.message));
-  }, []);
-
-  useEffect(() => {
-    if (actual === null) return;
-    Promise.all([
-      pedir<Glosa[]>(`/api/expedientes/${actual}/glosas`),
-      pedir<Resumen>(`/api/expedientes/${actual}/resumen`),
-    ]).then(([g, r]) => { setGlosas(g); setResumen(r); }).catch((e) => setError(e.message));
-  }, [actual]);
+  const cargar = (elegir?: number) => pedir<Expediente[]>("/api/expedientes")
+    .then((lista) => { setExpedientes(lista); setActual(elegir ?? actual ?? lista[0]?.id ?? null); })
+    .catch((e) => setError(e.message));
+  useEffect(() => { cargar(); }, []);
 
   const expediente = expedientes.find((e) => e.id === actual);
 
@@ -63,9 +33,11 @@ export default function App() {
           <img src="/balanza-blanca.png" alt="" />
           <div><strong>Torres TDS</strong><span>Tax Defense Suite</span></div>
         </div>
+        <button className="nuevo" onClick={() => setNuevo(true)}>+ Abrir expediente</button>
         <h3>Expedientes</h3>
         {expedientes.map((e) => (
-          <button key={e.id} className={e.id === actual ? "activo" : ""} onClick={() => setActual(e.id)}>
+          <button key={e.id} className={e.id === actual && !nuevo ? "activo" : ""}
+            onClick={() => { setActual(e.id); setNuevo(false); setVista("resumen"); }}>
             {e.razon_social}<small>{e.impuesto} {e.ejercicio} · {e.estado}</small>
           </button>
         ))}
@@ -73,88 +45,65 @@ export default function App() {
 
       <main>
         {error && <p className="aviso">{error}</p>}
-        {expediente && <h1>{expediente.razon_social} — {expediente.impuesto} {expediente.ejercicio}</h1>}
-
-        {resumen && (
-          <section className="kpis">
-            <div className="kpi"><span>Glosas en el acta borrador</span><b>{usd(resumen.conciliacion_borrador)}</b></div>
-            <div className="kpi"><span>Acta final (estimada)</span><b>{usd(resumen.conciliacion_final_estimado)}</b>
-              {resumen.glosas_por_confirmar > 0 &&
-                <small>{resumen.glosas_por_confirmar} glosas por confirmar ({usd(resumen.conciliacion_por_confirmar)})</small>}</div>
-            <div className="kpi verde"><span>Desvanecido</span><b>{usd(resumen.desvanecido)}</b>
-              <small>{pct(resumen.porcentaje_desvanecido)} del borrador</small></div>
-            <div className="kpi"><span>Éxito sobre lo impugnado</span><b>{pct(resumen.exito_sobre_impugnado)}</b></div>
-          </section>
+        {nuevo && <NuevoExpediente cancelar={() => setNuevo(false)} listo={(id) => { setNuevo(false); setVista("cronologia"); cargar(id); }} />}
+        {!nuevo && expediente && (
+          <>
+            <h1>{expediente.razon_social} — {expediente.impuesto} {expediente.ejercicio}</h1>
+            <nav className="pestanas">
+              {VISTAS.map(([k, n]) => <button key={k} className={vista === k ? "activa" : ""} onClick={() => setVista(k)}>{n}</button>)}
+            </nav>
+            {vista === "resumen" && <ResumenExpediente expediente={expediente.id} ir={setVista} />}
+            {vista === "cronologia" && <Cronologia expediente={expediente.id} />}
+            {vista === "requerimientos" && <Requerimientos expediente={expediente.id} />}
+            {vista === "glosas" && <Glosas expediente={expediente.id} />}
+            {vista === "documentos" && <ControlFolios />}
+            {vista === "bitacora" && <Bitacora expediente={expediente.id} />}
+          </>
         )}
-
-        <ControlFolios />
-
-        <section>
-          <h2>Glosas</h2>
-          <div className="tabla">
-            <table>
-              <thead>
-                <tr><th>Casilla</th><th>Sección</th><th>Concepto</th><th>Causal</th>
-                  <th className="num">Borrador</th><th className="num">Acta final</th><th className="num">Desvanecido</th>
-                  <th>Estado</th></tr>
-              </thead>
-              <tbody>
-                {glosas.map((g) => (
-                  <tr key={g.id}>
-                    <td>{g.casilla}</td><td>{g.seccion}</td><td>{g.concepto}</td><td>{g.causal}</td>
-                    <td className="num">{usd(g.valor_borrador)}</td><td className="num">{usd(g.valor_final)}</td>
-                    <td className="num">{g.valor_final === null ? "—" : usd((g.valor_borrador ?? 0) - g.valor_final)}</td>
-                    <td><span className={`estado ${g.estado.toLowerCase()}`}>{ESTADO[g.estado] ?? g.estado}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
       </main>
     </div>
   );
 }
 
-function ControlFolios() {
-  const [resultado, setResultado] = useState<Folios | null>(null);
-  const [leyendo, setLeyendo] = useState(false);
+function NuevoExpediente({ cancelar, listo }: { cancelar: () => void; listo: (id: number) => void }) {
+  const [f, setF] = useState<Record<string, string>>({ impuesto: "Impuesto a la Renta", ejercicio: String(new Date().getFullYear() - 1) });
   const [error, setError] = useState<string | null>(null);
+  const campo = (k: string, nombre: string, tipo = "text") => (
+    <label>{nombre}<input type={tipo} value={f[k] ?? ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>
+  );
 
-  async function revisar(archivo: File) {
-    setLeyendo(true); setError(null); setResultado(null);
-    const datos = new FormData();
-    datos.append("archivo", archivo);
+  async function guardar() {
+    setError(null);
     try {
-      setResultado(await pedir<Folios>("/api/documentos/folios", { method: "POST", body: datos }));
+      const r = await enviar<{ expediente_id: number }>("/api/expedientes", "POST", {
+        ruc: f.ruc, razon_social: f.razon_social, impuesto: f.impuesto, ejercicio: Number(f.ejercicio),
+        administracion: f.administracion || null, orden_numero: f.orden_numero, orden_emision: f.orden_emision || null,
+        orden_notificacion: f.orden_notificacion || null, auditor_responsable: f.auditor_responsable || null,
+        auditor_alterno: f.auditor_alterno || null, contador_ejercicio: f.contador_ejercicio || null,
+        contador_actual: f.contador_actual || null,
+      });
+      listo(r.expediente_id);
     } catch (e) {
       setError((e as Error).message);
-    } finally {
-      setLeyendo(false);
     }
   }
 
   return (
-    <section className="tarjeta">
-      <h2>Control de folios</h2>
-      <p>Sube el PDF escaneado de un acta: el sistema lee «Página X de N» en cada hoja y te dice qué falta y qué se repite.</p>
-      <input type="file" accept="application/pdf" disabled={leyendo}
-        onChange={(e) => e.target.files?.[0] && revisar(e.target.files[0])} />
-      {leyendo && <p>Leyendo páginas… (un acta de 300 páginas toma varios minutos)</p>}
-      {error && <p className="aviso">{error}</p>}
-      {resultado && (
-        <div className="folios">
-          <p><b>{resultado.resumen}</b></p>
-          {resultado.faltantes.length > 0 &&
-            <p>Faltan: {resultado.faltantes.map((f) => f.desde === f.hasta ? f.desde : `${f.desde}–${f.hasta}`).join(", ")}</p>}
-          {resultado.duplicadas.length > 0 &&
-            <p>Duplicadas (página del PDF → repite a): {resultado.duplicadas.map((d) => `${d.pagina_pdf}→${d.repite}`).join(", ")}</p>}
-          {resultado.por_verificar.length > 0 &&
-            <p className="aviso">Verificar a mano: {resultado.por_verificar
-              .map((d) => `PDF ${d.pagina_pdf} (entre ${d.desde} y ${d.hasta})`).join(", ")}</p>}
-          <small>Huella SHA-256: {resultado.sha256}</small>
+    <section>
+      <h1>Abrir expediente desde la orden de determinación</h1>
+      <div className="tarjeta formulario">
+        {campo("ruc", "RUC")}{campo("razon_social", "Razón social")}
+        {campo("impuesto", "Impuesto")}{campo("ejercicio", "Ejercicio fiscal", "number")}
+        {campo("orden_numero", "Número de la orden")}{campo("administracion", "Administración (p. ej. SRI Zonal 6)")}
+        {campo("orden_emision", "Emisión de la orden", "date")}{campo("orden_notificacion", "Notificación de la orden", "date")}
+        {campo("auditor_responsable", "Auditor responsable")}{campo("auditor_alterno", "Auditor alterno")}
+        {campo("contador_ejercicio", "Contador del ejercicio")}{campo("contador_actual", "Contador actual")}
+        <div className="ancho">
+          <button className="boton" onClick={guardar}>Abrir expediente</button>{" "}
+          <button className="boton secundario" onClick={cancelar}>Cancelar</button>
+          {error && <span className="aviso"> {error}</span>}
         </div>
-      )}
+      </div>
     </section>
   );
 }
