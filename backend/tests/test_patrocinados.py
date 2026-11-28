@@ -106,3 +106,24 @@ def test_causa_cuenta_una_vez_con_la_ultima_instancia(conn):
     precedentes.actualizar_causa(conn, senae["id"], {"estado": "CONCLUIDA"}, "prueba")
     assert {x["numero"]: x for x in precedentes.causas(conn)}["01501-2022-00029"]["firme"]
     assert precedentes.listar(conn)[0]["criterios"] or True
+
+
+def test_buscador_y_sugeridos_por_glosa(conn):
+    from torres_tds.patrocinados import buscar
+    preparar(conn)
+    base = {"instancia": "TRIBUNAL_DISTRITAL", "organo": "TDCT", "administracion": "SRI", "fuente": "SATJE"}
+    precedentes.importar(conn, [
+        {**base, "proceso": "X1", "fecha": "2024-05-02", "resultado": "FAVORABLE",
+         "regla": "Las facturas con sus comprobantes de pago bastan como sustento documental del gasto",
+         "causales": [{"causal": "Sustento documental", "resultado": "FAVORABLE"}]},
+        {**base, "proceso": "X2", "fecha": "2024-06-02", "resultado": "DESFAVORABLE",
+         "regla": "Los pagos mayores a mil dólares requieren bancarización",
+         "causales": [{"causal": "Bancarización", "resultado": "DESFAVORABLE"}]}], "prueba")
+    # sin tildes ni plurales exactos
+    assert [r["proceso"] for r in buscar.buscar(conn, "factura sustentó")] == ["X1"]
+    assert "«" in buscar.buscar(conn, "bancarizacion")[0]["fragmento"]
+    eid = conn.execute("select id from expediente order by id limit 1").fetchone()[0]
+    gid = conn.execute("insert into glosa (expediente_id, concepto, causal, afecta) values (%s, %s, %s, 'CONCILIACION') "
+                       "returning id", (eid, "Gastos de mantenimiento sin facturas", "Sin sustento documental")).fetchone()[0]
+    s = buscar.sugeridos(conn, gid)
+    assert s["precedentes"][0]["proceso"] == "X1"           # no hay causal idéntica, pero comparte palabras

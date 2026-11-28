@@ -173,3 +173,9 @@ input, select, .formulario textarea { border-color: #d4d4d4; border-radius: 8px;
 input:focus, select:focus, .formulario textarea:focus { outline: 3px solid rgba(0, 73, 135, .18); border-color: var(--azul); }
 .pestanas { border-bottom-color: var(--linea); }
 .etiqueta, .estado { border-radius: 999px; }
+.buscador { display: flex; gap: 8px; margin-bottom: 12px; }
+.buscador input { flex: 1; padding: 9px 12px; }
+.hallazgos { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; }
+.hallazgos .cabecera { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.hallazgos .cabecera .estado { margin-left: auto; }
+.hallazgos p { margin: 6px 0; }

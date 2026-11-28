@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { enviar, fecha, pedir } from "../api";
 import NuevaFicha from "./NuevaFicha";
+import Sugeridos, { Hallazgo } from "./Sugeridos";
 
 type Precedente = {
   id: number; proceso: string; instancia: string; organo: string; ciudad: string | null; fecha: string;
@@ -43,6 +44,11 @@ export default function Precedentes() {
   const [datos, setDatos] = useState<{ precedentes: Precedente[]; por_causal: PorCausal[]; causas: Causa[] } | null>(null);
   const [causal, setCausal] = useState<string | null>(null);
   const [nueva, setNueva] = useState(false);
+  const [q, setQ] = useState("");
+  const [hallados, setHallados] = useState<Hallazgo[] | null>(null);
+  const buscar = () => q.trim()
+    ? pedir<{ resultados: Hallazgo[] }>(`/api/buscar?q=${encodeURIComponent(q)}`).then((d) => setHallados(d.resultados))
+    : setHallados(null);
   const cargar = () => pedir<typeof datos>(`/api/precedentes${causal ? `?causal=${encodeURIComponent(causal)}` : ""}`).then(setDatos);
   useEffect(() => { cargar(); }, [causal]);
   if (!datos) return <p>Cargando…</p>;
@@ -52,6 +58,15 @@ export default function Precedentes() {
       <h1>Precedentes</h1>
       <p className="sub">El resultado se lee desde el contribuyente. Cada causa cuenta una vez, con la decisión de su última
         instancia. Cada ficha la revisa un abogado antes de citarla.</p>
+      <section>
+        <div className="buscador">
+          <input value={q} placeholder='Buscar en las fichas: bancarización, gastos de viaje, "pago indebido" -aduana…'
+            onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && buscar()} />
+          <button className="boton" onClick={buscar}>Buscar</button>
+          {hallados && <button className="boton secundario" onClick={() => { setQ(""); setHallados(null); }}>Limpiar</button>}
+        </div>
+        {hallados && <Sugeridos lista={hallados} vacio="Nada coincide con esas palabras." />}
+      </section>
       {!nueva && <p><button className="boton" onClick={() => setNueva(true)}>+ Nueva ficha desde una sentencia</button></p>}
       {nueva && <NuevaFicha cancelar={() => setNueva(false)} listo={() => { setNueva(false); cargar(); }} />}
       <section>

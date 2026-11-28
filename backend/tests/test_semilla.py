@@ -23,7 +23,7 @@ def test_migraciones_idempotentes(conn):
                                                     "004_feriados_2023_2025.sql", "005_glosa_sin_borrador.sql",
                                                     "006_etapa_judicial.sql",
                                                     "007_patrocinados_precedentes.sql",
-                                                    "008_precedente_obligatorio.sql", "009_por_conseguir.sql", "010_feriados_locales.sql", "011_actualizar_feriados.sql", "012_causa.sql"]
+                                                    "008_precedente_obligatorio.sql", "009_por_conseguir.sql", "010_feriados_locales.sql", "011_actualizar_feriados.sql", "012_causa.sql", "013_busqueda.sql"]
     assert migrar(conn, salida=io.StringIO()) == []
     assert conn.execute("select count(*) from etapa").fetchone()[0] == 18
 

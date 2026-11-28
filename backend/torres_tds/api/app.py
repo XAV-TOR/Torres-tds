@@ -21,7 +21,7 @@ from ..documentos import folios
 from ..glosas import resumen as glosas_resumen
 from ..jurisprudencia import bandeja, pendientes
 from ..plazos import calendario
-from ..patrocinados import panel, precedentes
+from ..patrocinados import buscar as buscador, panel, precedentes
 from ..procesos import cronologia, importar
 from .db import conexion
 
@@ -280,6 +280,20 @@ def importar_ficha(datos: dict, conn=Depends(conexion)):
 def lista_precedentes(causal: str | None = None, conn=Depends(conexion)):
     return {"precedentes": precedentes.listar(conn, causal), "por_causal": precedentes.por_causal(conn),
             "causas": precedentes.causas(conn)}
+
+
+@app.get("/api/buscar")
+def buscar_jurisprudencia(q: str, limite: int = 20, conn=Depends(conexion)):
+    """Busca en las fichas: regla, materia, causales, resumen, criterios y texto oficial."""
+    return {"resultados": buscador.buscar(conn, q, limite)}
+
+
+@app.get("/api/glosas/{glosa_id}/precedentes")
+def precedentes_de_glosa(glosa_id: int, conn=Depends(conexion)):
+    try:
+        return buscador.sugeridos(conn, glosa_id)
+    except ValueError as e:
+        raise HTTPException(404, str(e))
 
 
 @app.post("/api/causas/{causa_id}")

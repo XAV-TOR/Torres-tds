@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { Fragment } from "react";
 import { pedir, usd } from "../api";
+import Sugeridos, { Hallazgo } from "./Sugeridos";
 
 type Glosa = {
   id: number; casilla: string; seccion: string; concepto: string; causal: string; afecta: string;
@@ -29,6 +31,13 @@ function Jurisprudencia({ c }: { c?: PorCausal }) {
 export default function Glosas({ expediente }: { expediente: number }) {
   const [glosas, setGlosas] = useState<Glosa[]>([]);
   const [causales, setCausales] = useState<Record<string, PorCausal>>({});
+  const [abierta, setAbierta] = useState<number | null>(null);
+  const [sugeridos, setSugeridos] = useState<Hallazgo[] | null>(null);
+  const abrir = (id: number) => {
+    if (abierta === id) { setAbierta(null); return; }
+    setAbierta(id); setSugeridos(null);
+    pedir<{ precedentes: Hallazgo[] }>(`/api/glosas/${id}/precedentes`).then((d) => setSugeridos(d.precedentes));
+  };
   useEffect(() => {
     pedir<Glosa[]>(`/api/expedientes/${expediente}/glosas`).then(setGlosas);
     pedir<{ por_causal: PorCausal[] }>("/api/precedentes")
@@ -45,13 +54,22 @@ export default function Glosas({ expediente }: { expediente: number }) {
               <th className="num">Acta final</th><th className="num">Desvanecido</th><th>Estado</th><th>Jurisprudencia</th></tr></thead>
             <tbody>
               {glosas.map((g) => (
-                <tr key={g.id}>
+                <Fragment key={g.id}>
+                <tr>
                   <td>{g.casilla}</td><td>{g.seccion}</td><td>{g.concepto}</td><td>{g.causal}</td>
                   <td className="num">{usd(g.valor_borrador)}</td><td className="num">{usd(g.valor_final)}</td>
                   <td className="num">{g.valor_final === null || g.valor_borrador === null ? "—" : usd(g.valor_borrador - g.valor_final)}</td>
                   <td><span className={`estado ${g.estado.toLowerCase()}`}>{ESTADO[g.estado] ?? g.estado}</span></td>
-                  <td><Jurisprudencia c={causales[g.causal]} /></td>
+                  <td><Jurisprudencia c={causales[g.causal]} />{" "}
+                    <button className="boton secundario" onClick={() => abrir(g.id)}>{abierta === g.id ? "Cerrar" : "Ver precedentes"}</button></td>
                 </tr>
+                {abierta === g.id && (
+                  <tr><td colSpan={9}>
+                    {sugeridos === null ? <p>Buscando…</p> :
+                      <Sugeridos lista={sugeridos} vacio="No hay precedentes que coincidan con esta glosa todavía." />}
+                  </td></tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>
