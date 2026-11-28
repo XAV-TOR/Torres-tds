@@ -28,25 +28,43 @@ def buscar(conn, texto: str, limite: int = 20) -> list[dict]:
 
 
 def sugeridos(conn, glosa_id: int, limite: int = 5) -> dict:
-    """Precedentes para una glosa: primero los de la misma causal; luego los que más palabras comparten con ella."""
+    """Precedentes para una glosa, en tres niveles de confianza:
+
+    1. CAUSAL: la ficha tiene la misma causal que la glosa (sin importar tildes ni mayúsculas).
+    2. TEMA: la ficha contiene todas las palabras de la causal («Sin sustento documental» → «sustento documental»).
+    3. PALABRAS: solo comparte algunas palabras del concepto; es una pista, no un precedente seguro.
+    """
     g = conn.execute("select concepto, causal, base_legal from glosa where id = %s", (glosa_id,)).fetchone()
     if not g:
         raise ValueError("glosa no encontrada")
     concepto, causal, base = g
-    texto = " ".join(x for x in (causal, concepto, base) if x)
-    # cualquiera de las palabras sirve (|), y pesa más la que aparece en la regla o la causal
-    q = "nullif(replace(plainto_tsquery('es', %(t)s)::text, '&', '|'), '')::tsquery"
+    tema = " ".join(w for w in (causal or "").split() if w.lower() not in ("sin", "no", "con"))
     filas = conn.execute(
-        f"""select {RESUMEN},
-                   ts_rank_cd(p.busqueda, {q}) + case when exists (select 1 from precedente_causal k where
-                       k.precedente_id = p.id and lower(unaccent(k.causal)) = lower(unaccent(%(c)s))) then 1 else 0 end as r,
-                   {FRAGMENTO.format(q=q)}
-            from precedente p left join causa c on c.id = p.causa_id
-            where p.vigente and (p.busqueda @@ {q} or exists (select 1 from precedente_causal k where
-                  k.precedente_id = p.id and lower(unaccent(k.causal)) = lower(unaccent(%(c)s))))
-            order by r desc, (p.tipo = 'PRECEDENTE_OBLIGATORIO') desc, p.fecha desc limit %(l)s""",
-        {"t": texto, "c": causal or "", "l": limite}).fetchall()
-    return {"glosa": {"id": glosa_id, "concepto": concepto, "causal": causal}, "precedentes": [_fila(f) for f in filas]}
+        f"""with q as (select websearch_to_tsquery('es', %(tema)s) as tema,
+                              nullif(replace(plainto_tsquery('es', %(txt)s)::text, '&', '|'), '')::tsquery as palabras),
+            m as (
+              select p.*, case
+                       when exists (select 1 from precedente_causal k where k.precedente_id = p.id
+                                    and lower(unaccent(k.causal)) = lower(unaccent(%(c)s))) then 'CAUSAL'
+                       when numnode(q.tema) > 0 and p.busqueda @@ q.tema then 'TEMA'
+                       when p.busqueda @@ q.palabras then 'PALABRAS' end as motivo,
+                     ts_rank_cd(p.busqueda, coalesce(q.palabras, q.tema)) as r, q.palabras as qp
+              from precedente p, q where p.vigente)
+            select {RESUMEN.replace('p.', 'm.')}, m.r,
+                   ts_headline('es', coalesce(m.regla, '') || ' — ' || coalesce(m.resumen, ''), coalesce(m.qp, to_tsquery('es', '')),
+                               'StartSel=«, StopSel=», MaxWords=35, MinWords=15, MaxFragments=2'),
+                   m.motivo
+            from m left join causa c on c.id = m.causa_id
+            where m.motivo is not null
+            order by case m.motivo when 'CAUSAL' then 0 when 'TEMA' then 1 else 2 end, (m.tipo = 'PRECEDENTE_OBLIGATORIO') desc,
+                     m.r desc, m.fecha desc limit %(l)s""",
+        {"tema": tema, "txt": " ".join(x for x in (causal, concepto, base) if x), "c": causal or "", "l": limite}).fetchall()
+    salida = []
+    for f in filas:
+        d = _fila(f[:-1])
+        d["motivo"] = f[-1]
+        salida.append(d)
+    return {"glosa": {"id": glosa_id, "concepto": concepto, "causal": causal}, "precedentes": salida}
 
 
 def _fila(f) -> dict:

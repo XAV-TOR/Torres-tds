@@ -126,4 +126,6 @@ def test_buscador_y_sugeridos_por_glosa(conn):
     gid = conn.execute("insert into glosa (expediente_id, concepto, causal, afecta) values (%s, %s, %s, 'CONCILIACION') "
                        "returning id", (eid, "Gastos de mantenimiento sin facturas", "Sin sustento documental")).fetchone()[0]
     s = buscar.sugeridos(conn, gid)
-    assert s["precedentes"][0]["proceso"] == "X1"           # no hay causal idéntica, pero comparte palabras
+    assert [(x["proceso"], x["motivo"]) for x in s["precedentes"]] == [("X1", "TEMA")]   # «sustento documental», sin X2
+    conn.execute("update glosa set causal = 'bancarizacion' where id = %s", (gid,))
+    assert buscar.sugeridos(conn, gid)["precedentes"][0]["motivo"] == "CAUSAL"
