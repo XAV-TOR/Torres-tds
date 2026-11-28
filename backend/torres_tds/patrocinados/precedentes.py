@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from ..jurisprudencia import pendientes
 from ..procesos.cronologia import bitacora
 
 CLAVES = ("id", "proceso", "instancia", "organo", "ciudad", "fecha", "actor", "administracion", "materia", "resultado",
@@ -42,6 +43,7 @@ def importar(conn, precedentes: list[dict], usuario: str) -> int:
                 conn.execute("insert into precedente_causal (precedente_id, causal, resultado, nota) values (%s, %s, %s, %s)",
                              (r[0], c["causal"], c["resultado"], c.get("nota")))
             bitacora(conn, "precedente", r[0], None, None, f"{p['proceso']} {p['fecha']}", usuario)
+            pendientes.al_fichar(conn, r[0], p["proceso"], usuario)
             nuevos += 1
     return nuevos
 
@@ -56,6 +58,12 @@ def listar(conn, causal: str | None = None) -> list[dict]:
         d["causales"] = [dict(zip(("causal", "resultado", "nota"), k)) for k in conn.execute(
             "select causal, resultado, nota from precedente_causal where precedente_id = %s order by causal",
             (d["id"],)).fetchall()]
+        discrepan = {k[0] for k in conn.execute(
+            "select id from precedente_discrepancia where precedente_id = %s", (d["id"],)).fetchall()}
+        d["contrastes"] = [dict(zip(("fuente", "campo", "valor_externo", "revisado_por"), k[1:]), discrepa=k[0] in discrepan)
+                           for k in conn.execute("select id, fuente, campo, valor_externo, revisado_por "
+                                                 "from precedente_contraste where precedente_id = %s order by fuente, campo",
+                                                 (d["id"],)).fetchall()]
         salida.append(d)
     return salida
 
@@ -81,3 +89,4 @@ def verificar(conn, precedente_id: int, usuario: str) -> None:
     conn.execute("update precedente set verificado_por = %s, verificado_en = %s where id = %s",
                  (usuario, hoy, precedente_id))
     bitacora(conn, "precedente", precedente_id, "verificado_por", None, usuario, usuario)
+    pendientes.al_validar(conn, precedente_id)

@@ -24,6 +24,8 @@ services:
     volumes:
       # Documentos de los expedientes: viven en este volumen, nunca en el repositorio
       - expedientes:/expedientes
+      # Jurisprudencia pública: carpeta de la Mac (fuera de Git) para soltar sentencias en jurisprudencia/bandeja
+      - ./jurisprudencia:/jurisprudencia
     depends_on:
       db:
         condition: service_healthy

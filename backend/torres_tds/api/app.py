@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 
 from ..documentos import folios
 from ..glosas import resumen as glosas_resumen
+from ..jurisprudencia import bandeja, pendientes
 from ..plazos import calendario
 from ..patrocinados import panel, precedentes
 from ..procesos import cronologia, importar
@@ -312,6 +313,46 @@ async def leer_sentencia(archivo: UploadFile = File(...)):
 @app.post("/api/precedentes/{precedente_id}/verificar")
 def verificar_precedente(precedente_id: int, conn=Depends(conexion)):
     precedentes.verificar(conn, precedente_id, USUARIO)
+    return {"ok": True}
+
+
+# --- Jurisprudencia: lista «Por conseguir», bandeja y contraste ----------------------------------------------------
+@app.get("/api/jurisprudencia/pendientes")
+def listar_pendientes(estado: str | None = None, conn=Depends(conexion)):
+    return {"pendientes": pendientes.listar(conn, estado), "discrepancias": pendientes.discrepancias(conn)}
+
+
+@app.post("/api/jurisprudencia/pendientes")
+def anotar_pendientes(datos: dict, conn=Depends(conexion)):
+    """Una o varias sentencias: {"pendientes": [{"proceso", "causal", "fuente_hallazgo", "resultado_externo", "nota"}]}."""
+    try:
+        return {"nuevos": pendientes.anotar(conn, datos["pendientes"], USUARIO)}
+    except (ValueError, KeyError) as e:
+        raise HTTPException(400, f"no se pudo anotar: {e}")
+
+
+@app.post("/api/jurisprudencia/pendientes/{pendiente_id}/descartar")
+def descartar_pendiente(pendiente_id: int, datos: dict | None = None, conn=Depends(conexion)):
+    pendientes.descartar(conn, pendiente_id, USUARIO, (datos or {}).get("nota"))
+    return {"ok": True}
+
+
+@app.post("/api/jurisprudencia/bandeja")
+def procesar_bandeja(conn=Depends(conexion)):
+    """Lee los PDF que haya en jurisprudencia/bandeja, los guarda con su huella y propone la ficha de cada uno."""
+    return {"resultados": bandeja.procesar(conn, USUARIO)}
+
+
+class Contraste(BaseModel):
+    fuente: str
+    campo: str = "resultado"
+    valor_externo: str
+    nota: str | None = None
+
+
+@app.post("/api/precedentes/{precedente_id}/contraste")
+def contrastar_precedente(precedente_id: int, c: Contraste, conn=Depends(conexion)):
+    pendientes.contrastar(conn, precedente_id, c.fuente, c.campo, c.valor_externo, USUARIO, c.nota)
     return {"ok": True}
 
 

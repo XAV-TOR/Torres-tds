@@ -8,6 +8,7 @@ type Precedente = {
   fuente: string; verificado_por: string | null; tipo: string; vigente: boolean; derogado_por: string | null;
   texto_oficial: string | null;
   causales: { causal: string; resultado: string; nota: string | null }[];
+  contrastes: { fuente: string; campo: string; valor_externo: string; revisado_por: string; discrepa: boolean }[];
 };
 type PorCausal = { causal: string; favorables: number; desfavorables: number; parciales: number; total: number;
   obligatorios_favorables: number; obligatorios_desfavorables: number };
@@ -72,6 +73,11 @@ export default function Precedentes() {
             {p.resumen && <p>{p.resumen}</p>}
             <div className="causales">{p.causales.map((c) => (
               <span key={c.causal} className="etiqueta" title={c.nota ?? ""}>{c.causal}: {RESULTADO[c.resultado]}</span>))}</div>
+            {p.contrastes.length > 0 && <div className="causales">{p.contrastes.map((c) => (
+              <span key={c.fuente + c.campo} className={`etiqueta ${c.discrepa ? "derogado" : ""}`}
+                title={`Anotado por ${c.revisado_por}`}>
+                {c.discrepa ? "Discrepa" : "Coincide"} con {c.fuente === "LA_CORTE_DICE" ? "La Corte Dice" : c.fuente === "LEXIS" ? "Lexis" : c.fuente}
+                {c.discrepa && `: ${RESULTADO[c.valor_externo] ?? c.valor_externo}`}</span>))}</div>}
             <small>Fuente: {p.fuente.startsWith("http") ? <a href={p.fuente} target="_blank" rel="noreferrer">texto oficial</a> : p.fuente} · {p.verificado_por ? `Revisada por ${p.verificado_por}` :
               <button className="boton secundario" onClick={() => enviar(`/api/precedentes/${p.id}/verificar`, "POST", {}).then(cargar)}>
                 Marcar ficha como revisada</button>}</small>

@@ -13,7 +13,7 @@ FROM python:3.12-slim
 RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-spa \
     && rm -rf /var/lib/apt/lists/*
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 TORRES_TDS_WEB=/app/web/dist TORRES_TDS_MIGRACIONES=/app/db \
-    TORRES_TDS_EXPEDIENTES=/expedientes TORRES_TDS_SEMILLA=/app/seed/caso_semilla_glosas.csv
+    TORRES_TDS_EXPEDIENTES=/expedientes TORRES_TDS_JURISPRUDENCIA=/jurisprudencia TORRES_TDS_SEMILLA=/app/seed/caso_semilla_glosas.csv
 WORKDIR /app
 COPY backend/requirements.txt backend/requirements.txt
 RUN pip install --no-cache-dir -r backend/requirements.txt
@@ -22,7 +22,7 @@ COPY db/ db/
 COPY seed/ seed/
 COPY --from=web /web/dist web/dist
 # /expedientes guarda los PDF de los clientes (volumen propio: no va en la imagen ni en Git)
-RUN useradd --create-home tds && mkdir -p /expedientes && chown -R tds /app /expedientes
+RUN useradd --create-home tds && mkdir -p /expedientes /jurisprudencia && chown -R tds /app /expedientes /jurisprudencia
 USER tds
 WORKDIR /app/backend
 EXPOSE 8000

@@ -7,6 +7,7 @@ import Glosas from "./vistas/Glosas";
 import Panel from "./vistas/Panel";
 import Patrocinado from "./vistas/Patrocinado";
 import Precedentes from "./vistas/Precedentes";
+import PorConseguir from "./vistas/PorConseguir";
 import Requerimientos from "./vistas/Requerimientos";
 import ResumenExpediente from "./vistas/Resumen";
 
@@ -16,7 +17,7 @@ const VISTAS = [
 ] as const;
 
 type Pantalla = { tipo: "panel" } | { tipo: "patrocinado"; id: number } | { tipo: "expediente"; id: number }
-  | { tipo: "precedentes" } | { tipo: "folios" } | { tipo: "nuevo" };
+  | { tipo: "precedentes" } | { tipo: "conseguir" } | { tipo: "folios" } | { tipo: "nuevo" };
 
 export default function App() {
   const [expedientes, setExpedientes] = useState<Expediente[]>([]);
@@ -56,6 +57,7 @@ export default function App() {
         ))}
         <h3>Conocimiento</h3>
         <button className={activo("precedentes")} onClick={() => setPantalla({ tipo: "precedentes" })}>Precedentes</button>
+        <button className={activo("conseguir")} onClick={() => setPantalla({ tipo: "conseguir" })}>Por conseguir</button>
         <button className={activo("folios")} onClick={() => setPantalla({ tipo: "folios" })}>Control de folios</button>
       </aside>
 
@@ -65,6 +67,7 @@ export default function App() {
           abrirExpediente={abrirExpediente} />}
         {pantalla.tipo === "patrocinado" && <Patrocinado id={pantalla.id} abrirExpediente={abrirExpediente} />}
         {pantalla.tipo === "precedentes" && <Precedentes />}
+        {pantalla.tipo === "conseguir" && <PorConseguir />}
         {pantalla.tipo === "folios" && <ControlFolios />}
         {pantalla.tipo === "nuevo" && <NuevoExpediente cancelar={() => setPantalla({ tipo: "panel" })}
           listo={(id) => { cargar().then(() => { setPantalla({ tipo: "expediente", id }); setVista("cronologia"); }); }} />}
