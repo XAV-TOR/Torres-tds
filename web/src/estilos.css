@@ -254,3 +254,6 @@ a.boton { display: inline-flex; align-items: center; gap: 6px; text-decoration: 
   font-size: 13px; font-weight: 700; color: var(--azul); letter-spacing: .08em; }
 .menu .marca .logo { gap: 10px; }
 .menu .marca .logo .producto { text-align: left; font-size: 20px; line-height: 1.05; letter-spacing: .02em; }
+.menu .marca .logo { gap: 8px; }
+.menu .marca .logo img { width: 38px; }
+.menu .marca .logo .producto { white-space: nowrap; font-size: 17px; letter-spacing: .01em; }

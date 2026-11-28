@@ -48,7 +48,7 @@ export default function App() {
           <small>Defensa tributaria</small>
           <span className="logo">
             <img src="/brand/balanza.png" alt="Torres Business & Law Firm" />
-            <span className="producto">Tax Defense<br />Suite</span>
+            <span className="producto">Tax Defense Suite</span>
           </span>
         </button>
         <button className="nuevo" onClick={() => setPantalla({ tipo: "nuevo" })}><FolderPlus />Abrir expediente</button>
