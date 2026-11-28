@@ -4,10 +4,12 @@ import { enviar, fecha, pedir } from "../api";
 type Precedente = {
   id: number; proceso: string; instancia: string; organo: string; ciudad: string | null; fecha: string;
   administracion: string; materia: string | null; resultado: string; regla: string; resumen: string | null;
-  fuente: string; verificado_por: string | null;
+  fuente: string; verificado_por: string | null; tipo: string; vigente: boolean; derogado_por: string | null;
+  texto_oficial: string | null;
   causales: { causal: string; resultado: string; nota: string | null }[];
 };
-type PorCausal = { causal: string; favorables: number; desfavorables: number; parciales: number; total: number };
+type PorCausal = { causal: string; favorables: number; desfavorables: number; parciales: number; total: number;
+  obligatorios_favorables: number; obligatorios_desfavorables: number };
 
 const RESULTADO: Record<string, string> = {
   FAVORABLE: "Favorable", DESFAVORABLE: "Desfavorable", PARCIAL: "Parcial", NO_RESUELTO: "No resuelto",
@@ -33,12 +35,14 @@ export default function Precedentes() {
         <div className="tabla">
           <table>
             <thead><tr><th>Causal</th><th className="num">Favorables</th><th className="num">Desfavorables</th>
-              <th className="num">Parciales</th><th></th></tr></thead>
+              <th className="num">Parciales</th><th>Precedente obligatorio</th><th></th></tr></thead>
             <tbody>
               {datos.por_causal.map((c) => (
                 <tr key={c.causal} className={causal === c.causal ? "marcada" : ""}>
                   <td>{c.causal}</td><td className="num">{c.favorables}</td><td className="num">{c.desfavorables}</td>
                   <td className="num">{c.parciales}</td>
+                  <td>{c.obligatorios_favorables > 0 && <span className="estado desvanecida">a favor</span>}{" "}
+                    {c.obligatorios_desfavorables > 0 && <span className="estado ratificada">en contra</span>}</td>
                   <td><button className="boton secundario" onClick={() => setCausal(causal === c.causal ? null : c.causal)}>
                     {causal === c.causal ? "Ver todos" : "Filtrar"}</button></td>
                 </tr>
@@ -52,16 +56,19 @@ export default function Precedentes() {
         {datos.precedentes.map((p) => (
           <article key={p.id} className="tarjeta precedente">
             <div className="cabecera">
+              {p.tipo === "PRECEDENTE_OBLIGATORIO" && <span className="etiqueta obligatorio">Obligatorio</span>}
+              {!p.vigente && <span className="etiqueta derogado">Sin efecto{p.derogado_por ? `: ${p.derogado_por}` : ""}</span>}
               <b>{p.proceso}</b> · {INSTANCIA[p.instancia]} · {p.organo}{p.ciudad && ` (${p.ciudad})`} · {fecha(p.fecha)}
               <span className={`estado ${p.resultado === "FAVORABLE" ? "desvanecida" : p.resultado === "DESFAVORABLE" ? "ratificada" : "por_confirmar"}`}>
                 {RESULTADO[p.resultado]}</span>
             </div>
             <small>{p.administracion}{p.materia && ` · ${p.materia}`}</small>
             <p><b>Regla:</b> {p.regla}</p>
+            {p.texto_oficial && <blockquote>{p.texto_oficial}</blockquote>}
             {p.resumen && <p>{p.resumen}</p>}
             <div className="causales">{p.causales.map((c) => (
               <span key={c.causal} className="etiqueta" title={c.nota ?? ""}>{c.causal}: {RESULTADO[c.resultado]}</span>))}</div>
-            <small>Fuente: {p.fuente} · {p.verificado_por ? `Revisada por ${p.verificado_por}` :
+            <small>Fuente: {p.fuente.startsWith("http") ? <a href={p.fuente} target="_blank" rel="noreferrer">texto oficial</a> : p.fuente} · {p.verificado_por ? `Revisada por ${p.verificado_por}` :
               <button className="boton secundario" onClick={() => enviar(`/api/precedentes/${p.id}/verificar`, "POST", {}).then(cargar)}>
                 Marcar ficha como revisada</button>}</small>
           </article>

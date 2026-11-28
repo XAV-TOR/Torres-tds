@@ -11,9 +11,29 @@ const ESTADO: Record<string, string> = {
   RECLASIFICACION: "Reclasificación", SIN_BORRADOR: "Sin borrador cargado",
 };
 
+type PorCausal = { causal: string; favorables: number; desfavorables: number; obligatorios_favorables: number;
+  obligatorios_desfavorables: number };
+
+/** Lo que dice la jurisprudencia sobre la causal de la glosa: a favor, en contra y si hay precedente obligatorio. */
+function Jurisprudencia({ c }: { c?: PorCausal }) {
+  if (!c) return <span className="tenue">sin precedentes</span>;
+  const oblig = c.obligatorios_favorables + c.obligatorios_desfavorables;
+  return (
+    <span title="A favor / en contra del contribuyente, en precedentes vigentes">
+      <span className="a-favor">{c.favorables} a favor</span> · <span className="en-contra">{c.desfavorables} en contra</span>
+      {oblig > 0 && <b className="obligatorio"> · obligatorio {c.obligatorios_favorables ? "a favor" : "en contra"}</b>}
+    </span>
+  );
+}
+
 export default function Glosas({ expediente }: { expediente: number }) {
   const [glosas, setGlosas] = useState<Glosa[]>([]);
-  useEffect(() => { pedir<Glosa[]>(`/api/expedientes/${expediente}/glosas`).then(setGlosas); }, [expediente]);
+  const [causales, setCausales] = useState<Record<string, PorCausal>>({});
+  useEffect(() => {
+    pedir<Glosa[]>(`/api/expedientes/${expediente}/glosas`).then(setGlosas);
+    pedir<{ por_causal: PorCausal[] }>("/api/precedentes")
+      .then((d) => setCausales(Object.fromEntries(d.por_causal.map((c) => [c.causal, c]))));
+  }, [expediente]);
   return (
     <section>
       <h2>Glosas</h2>
@@ -22,14 +42,15 @@ export default function Glosas({ expediente }: { expediente: number }) {
         <div className="tabla">
           <table>
             <thead><tr><th>Casilla</th><th>Sección</th><th>Concepto</th><th>Causal</th><th className="num">Borrador</th>
-              <th className="num">Acta final</th><th className="num">Desvanecido</th><th>Estado</th></tr></thead>
+              <th className="num">Acta final</th><th className="num">Desvanecido</th><th>Estado</th><th>Jurisprudencia</th></tr></thead>
             <tbody>
               {glosas.map((g) => (
                 <tr key={g.id}>
                   <td>{g.casilla}</td><td>{g.seccion}</td><td>{g.concepto}</td><td>{g.causal}</td>
                   <td className="num">{usd(g.valor_borrador)}</td><td className="num">{usd(g.valor_final)}</td>
-                  <td className="num">{g.valor_final === null ? "—" : usd((g.valor_borrador ?? 0) - g.valor_final)}</td>
+                  <td className="num">{g.valor_final === null || g.valor_borrador === null ? "—" : usd(g.valor_borrador - g.valor_final)}</td>
                   <td><span className={`estado ${g.estado.toLowerCase()}`}>{ESTADO[g.estado] ?? g.estado}</span></td>
+                  <td><Jurisprudencia c={causales[g.causal]} /></td>
                 </tr>
               ))}
             </tbody>

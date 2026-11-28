@@ -129,3 +129,9 @@ h3.codigo { display: inline-block; margin: 6px 0 8px; }
   font-size: 12px; margin: 0 6px 6px 0; }
 tr.marcada td { background: #e3ecf6; }
 .migas { background: none; border: 0; color: var(--azul); cursor: pointer; padding: 0; font: inherit; margin-bottom: 8px; }
+.tenue { color: var(--gris); font-size: 12px; }
+.a-favor { color: var(--verde); } .en-contra { color: var(--rojo); }
+b.obligatorio { color: var(--azul); font-size: 12px; }
+.etiqueta.obligatorio { background: var(--azul); color: #fff; }
+.etiqueta.derogado { background: #f9e5e3; color: var(--rojo); }
+blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--azul); background: #f4f7fb; font-style: italic; }

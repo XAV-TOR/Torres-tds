@@ -11,7 +11,8 @@ from datetime import date
 from ..procesos.cronologia import bitacora
 
 CLAVES = ("id", "proceso", "instancia", "organo", "ciudad", "fecha", "actor", "administracion", "materia", "resultado",
-          "regla", "resumen", "fuente", "expediente_id", "verificado_por", "verificado_en")
+          "regla", "resumen", "fuente", "expediente_id", "verificado_por", "verificado_en", "tipo", "vigente",
+          "derogado_por", "texto_oficial")
 
 
 def importar(conn, precedentes: list[dict], usuario: str) -> int:
@@ -28,12 +29,13 @@ def importar(conn, precedentes: list[dict], usuario: str) -> int:
                 expediente = fila[0] if fila else None
             r = conn.execute(
                 """insert into precedente (proceso, instancia, organo, ciudad, fecha, actor, administracion, materia,
-                       resultado, regla, resumen, fuente, expediente_id)
-                   values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                       resultado, regla, resumen, fuente, expediente_id, tipo, vigente, derogado_por, texto_oficial)
+                   values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                    on conflict (proceso, instancia, fecha) do nothing returning id""",
                 (p["proceso"], p["instancia"], p["organo"], p.get("ciudad"), date.fromisoformat(p["fecha"]),
                  p.get("actor"), p["administracion"], p.get("materia"), p["resultado"], p["regla"], p.get("resumen"),
-                 p["fuente"], expediente)).fetchone()
+                 p["fuente"], expediente, p.get("tipo", "SENTENCIA"), p.get("vigente", True), p.get("derogado_por"),
+                 p.get("texto_oficial"))).fetchone()
             if not r:
                 continue
             for c in p.get("causales", []):
@@ -49,7 +51,7 @@ def listar(conn, causal: str | None = None) -> list[dict]:
                     (causal,)) if causal else ("", ())
     salida = []
     for f in conn.execute(f"select {', '.join('p.' + c for c in CLAVES)} from precedente p {filtro} "
-                          "order by p.fecha desc", args).fetchall():
+                          "order by p.vigente desc, (p.tipo = 'PRECEDENTE_OBLIGATORIO') desc, p.fecha desc", args).fetchall():
         d = dict(zip(CLAVES, f))
         d["causales"] = [dict(zip(("causal", "resultado", "nota"), k)) for k in conn.execute(
             "select causal, resultado, nota from precedente_causal where precedente_id = %s order by causal",
@@ -59,11 +61,19 @@ def listar(conn, causal: str | None = None) -> list[dict]:
 
 
 def por_causal(conn) -> list[dict]:
-    """Analítica interna: cómo se ha resuelto cada causal, para medir la probabilidad antes de litigar."""
-    return [dict(zip(("causal", "favorables", "desfavorables", "parciales", "total"), f)) for f in conn.execute(
-        """select causal, count(*) filter (where resultado = 'FAVORABLE'), count(*) filter (where resultado = 'DESFAVORABLE'),
-                  count(*) filter (where resultado = 'PARCIAL'), count(*) filter (where resultado <> 'NO_RESUELTO')
-           from precedente_causal group by causal order by 5 desc, 1""").fetchall()]
+    """Analítica interna: cómo se ha resuelto cada causal, para medir la probabilidad antes de litigar.
+
+    Solo cuentan los precedentes vigentes; los obligatorios se cuentan aparte porque vinculan a todos los jueces.
+    """
+    return [dict(zip(("causal", "favorables", "desfavorables", "parciales", "total", "obligatorios_favorables",
+                      "obligatorios_desfavorables"), f)) for f in conn.execute(
+        """select k.causal, count(*) filter (where k.resultado = 'FAVORABLE'),
+                  count(*) filter (where k.resultado = 'DESFAVORABLE'), count(*) filter (where k.resultado = 'PARCIAL'),
+                  count(*) filter (where k.resultado <> 'NO_RESUELTO'),
+                  count(*) filter (where k.resultado = 'FAVORABLE' and p.tipo = 'PRECEDENTE_OBLIGATORIO'),
+                  count(*) filter (where k.resultado = 'DESFAVORABLE' and p.tipo = 'PRECEDENTE_OBLIGATORIO')
+           from precedente_causal k join precedente p on p.id = k.precedente_id where p.vigente
+           group by k.causal order by 5 desc, 1""").fetchall()]
 
 
 def verificar(conn, precedente_id: int, usuario: str) -> None:

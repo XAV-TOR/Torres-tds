@@ -68,3 +68,17 @@ def test_precedentes_y_analitica_por_causal(conn):
     fila = {c["causal"]: c for c in precedentes.por_causal(conn)}["Bancarización"]
     assert (fila["favorables"], fila["desfavorables"], fila["total"]) == (1, 1, 2)
     assert len(precedentes.listar(conn, "Pérdida por robo")) == 1
+
+
+def test_precedente_obligatorio_derogado_no_cuenta(conn):
+    preparar(conn)
+    base = {"instancia": "CORTE_NACIONAL", "organo": "Pleno", "administracion": "SENAE", "regla": "r", "fuente": "CNJ",
+            "tipo": "PRECEDENTE_OBLIGATORIO"}
+    precedentes.importar(conn, [
+        {**base, "proceso": "Resolución 05-2013", "fecha": "2013-07-10", "resultado": "DESFAVORABLE", "vigente": False,
+         "derogado_por": "Resolución 10-2023", "causales": [{"causal": "Clasificación arancelaria", "resultado": "DESFAVORABLE"}]},
+        {**base, "proceso": "Resolución 10-2023", "fecha": "2023-09-26", "resultado": "FAVORABLE",
+         "causales": [{"causal": "Clasificación arancelaria", "resultado": "FAVORABLE"}]}], "prueba")
+    fila = {c["causal"]: c for c in precedentes.por_causal(conn)}["Clasificación arancelaria"]
+    assert (fila["favorables"], fila["desfavorables"], fila["obligatorios_favorables"]) == (1, 0, 1)
+    assert precedentes.listar(conn)[0]["proceso"] == "Resolución 10-2023"      # vigentes y obligatorios primero
