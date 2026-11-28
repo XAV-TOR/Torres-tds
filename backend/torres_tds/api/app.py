@@ -80,6 +80,36 @@ def resumen(expediente_id: int, conn=Depends(conexion)):
     return glosas_resumen.resumen(conn, expediente_id)
 
 
+@app.post("/api/documentos/leer")
+def leer_documento(archivo: UploadFile = File(...), expediente_id: int | None = Form(None), conn=Depends(conexion)):
+    """Lee un PDF del SRI y PROPONE sus datos (tipo de acto, número, fechas, plazo, trámite, auditores…).
+
+    No guarda nada: el abogado revisa y confirma. Con `expediente_id` avisa si el RUC o el ejercicio no coinciden.
+    """
+    from ..documentos import leer_sri
+    if not (archivo.filename or "").lower().endswith(".pdf"):
+        raise HTTPException(400, "se espera un PDF")
+    with tempfile.TemporaryDirectory() as carpeta:
+        ruta = Path(carpeta) / "documento.pdf"
+        with open(ruta, "wb") as f:
+            shutil.copyfileobj(archivo.file, f)
+        lectura = leer_sri.leer_pdf(ruta)
+        lectura["huella"] = folios.huella(ruta)
+    ya = conn.execute("select a.id, a.etapa, a.numero from documento d join acto a on a.id = d.acto_id "
+                      "where d.sha256 = %s limit 1", (lectura["huella"],)).fetchone()
+    if ya:
+        lectura["avisos"].insert(0, f"Este mismo archivo ya está cargado en el acto {ya[2] or ya[1]}")
+    if expediente_id:
+        exp = conn.execute("select c.ruc, e.ejercicio from expediente e join cliente c on c.id = e.cliente_id "
+                           "where e.id = %s", (expediente_id,)).fetchone()
+        d = lectura["datos"]
+        if exp and "ruc" in d and d["ruc"]["valor"] != exp[0]:
+            lectura["avisos"].insert(0, f"El RUC del documento ({d['ruc']['valor']}) no es el de este expediente ({exp[0]})")
+        if exp and "ejercicio" in d and d["ejercicio"]["valor"] != exp[1]:
+            lectura["avisos"].insert(0, f"El documento es del ejercicio {d['ejercicio']['valor']}, no del {exp[1]}")
+    return lectura
+
+
 @app.post("/api/documentos/folios")
 def control_de_folios(archivo: UploadFile = File(...), acto_id: int | None = Form(None),
                       total: int | None = Form(None), conn=Depends(conexion)):
@@ -185,7 +215,10 @@ def _valor(e: ValueError):
 @app.post("/api/expedientes")
 def abrir_expediente(datos: NuevoExpediente, conn=Depends(conexion)):
     try:
-        return {"expediente_id": cronologia.abrir_expediente(conn, usuario=USUARIO, **datos.model_dump())}
+        eid = cronologia.abrir_expediente(conn, usuario=USUARIO, **datos.model_dump())
+        orden = conn.execute("select id from acto where expediente_id = %s and etapa = 'ORDEN' order by id limit 1",
+                             (eid,)).fetchone()
+        return {"expediente_id": eid, "orden_acto_id": orden[0] if orden else None}
     except ValueError as e:
         _valor(e)
 

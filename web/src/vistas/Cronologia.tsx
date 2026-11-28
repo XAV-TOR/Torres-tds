@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CargarPdf, DatosLeidos, guardarEnActo, Lectura } from "./CargarPdf";
 import { enviar, fecha, pedir } from "../api";
 
 type Paso = {
@@ -73,6 +74,21 @@ export default function Cronologia({ expediente }: { expediente: number }) {
 function NuevoActo({ expediente, pasos, listo }: { expediente: number; pasos: Paso[]; listo: () => void }) {
   const [f, setF] = useState<Record<string, string>>({ etapa: "REQUERIMIENTO", origen: "SRI" });
   const [error, setError] = useState<string | null>(null);
+  const [leida, setLeida] = useState<{ lectura: Lectura; archivo: File } | null>(null);
+
+  function alLeer(l: Lectura, archivo: File) {
+    setLeida({ lectura: l, archivo });
+    const v = (k: string) => (l.datos[k] ? String(l.datos[k].valor) : undefined);
+    const nuevo: Record<string, string> = { ...f, origen: "SRI" };
+    if (l.tipo && TIPOS.some(([c]) => c === l.tipo)) nuevo.etapa = l.tipo;
+    for (const [campo, clave] of [["numero", "numero"], ["asunto", "asunto"], ["tramite", "tramite"],
+      ["fecha_emision", "fecha_emision"], ["plazo_dias", "plazo_dias"], ["firmado_por", "firmado_por"]] as const) {
+      if (v(clave)) nuevo[campo] = v(clave)!;
+    }
+    // una ampliación se cuenta desde su notificación; se propone ampliar el último plazo en curso
+    if (l.datos.es_ampliacion && conPlazo.length) nuevo.amplia = String(conPlazo[conPlazo.length - 1].plazo_id);
+    setF(nuevo);
+  }
   const cambia = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   const conPlazo = pasos.filter((p) => p.plazo_id && !p.cumplido_en);
 
@@ -80,12 +96,13 @@ function NuevoActo({ expediente, pasos, listo }: { expediente: number; pasos: Pa
     setError(null);
     const num = (k: string) => (f[k] ? Number(f[k]) : null);
     try {
-      await enviar(`/api/expedientes/${expediente}/actos`, "POST", {
+      const r = await enviar<{ acto_id: number }>(`/api/expedientes/${expediente}/actos`, "POST", {
         etapa: f.etapa, numero: f.numero || null, asunto: f.asunto || null, origen: f.origen, tramite: f.tramite || null,
         firmado_por: f.firmado_por || null, responde_a: num("responde_a"), fecha_emision: f.fecha_emision || null,
         fecha_notificacion: f.fecha_notificacion || null, plazo_dias: num("plazo_dias"), amplia_plazo_de: num("amplia"),
         cumple_plazo: num("cumple"),
       });
+      if (leida) await guardarEnActo(leida.archivo, r.acto_id);
       listo();
     } catch (e) {
       setError((e as Error).message);
@@ -94,6 +111,11 @@ function NuevoActo({ expediente, pasos, listo }: { expediente: number; pasos: Pa
 
   return (
     <div className="tarjeta formulario">
+      <div className="ancho">
+        <CargarPdf expediente={expediente} alLeer={alLeer} texto="Cargar el documento (PDF) y llenar solo" />
+        {leida && <DatosLeidos lectura={leida.lectura} archivo={leida.archivo.name} />}
+        {leida && <small className="tenue">Falta la fecha de notificación: ponla según el buzón del SRI o la casilla.</small>}
+      </div>
       <label>Tipo<select value={f.etapa} onChange={cambia("etapa")}>{TIPOS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></label>
       <label>Origen<select value={f.origen} onChange={cambia("origen")}>
         <option value="SRI">SRI</option><option value="CONTRIBUYENTE">Contribuyente</option><option value="TRIBUNAL">Tribunal</option></select></label>

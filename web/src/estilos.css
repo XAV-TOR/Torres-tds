@@ -234,3 +234,21 @@ input, select, button, textarea { font-family: inherit; }
 .menu button.activo svg { opacity: 1; }
 .tarjeta, .kpi, .tabla, .alerta { background: #fff; }
 a.boton { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.cargar-pdf { margin-bottom: 12px; }
+.cargar-pdf label.boton { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.leidos { margin-bottom: 14px; }
+.leidos table { margin-top: 8px; font-size: 13px; }
+.leidos td { padding: 3px 8px; border-left: 0; }
+
+/* Logo: balanza + nombre de la firma en letra de la marca (Century Gothic; Questrial si el equipo no la tiene) */
+@font-face { font-family: "Questrial"; src: url("/fonts/questrial-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+.menu .marca { text-align: center; }
+.menu .marca small { text-align: center; }
+.menu .marca .logo { display: inline-flex; align-items: center; gap: 8px; margin: 8px 0 6px; text-align: left; }
+.menu .marca .logo img { width: 44px; max-width: none; height: auto; margin: 0; }
+.menu .marca .logo > span { display: flex; flex-direction: column; line-height: 1.05; font-family: "Century Gothic", "Questrial", Futura, sans-serif; color: var(--azul); }
+.menu .marca .logo b { font-size: 22px; font-weight: 700; letter-spacing: .02em; }
+.menu .marca .logo i { font-style: normal; font-size: 10.5px; letter-spacing: .06em; color: var(--gris); margin-top: 2px; }
+.menu .marca .logo em { font-style: normal; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--azul); margin-top: 2px; }
+.menu .marca .producto { display: block; text-align: center; font-family: "Century Gothic", "Questrial", Futura, sans-serif;
+  font-size: 13px; font-weight: 700; color: var(--azul); letter-spacing: .08em; }

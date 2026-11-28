@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Building2, CalendarDays, FileCheck2, FolderPlus, Inbox, LayoutDashboard, Scale } from "lucide-react";
+import { CargarPdf, DatosLeidos, guardarEnActo, Lectura } from "./vistas/CargarPdf";
 import { enviar, Expediente, Patrocinado as TipoPatrocinado, pedir } from "./api";
 import Bitacora from "./vistas/Bitacora";
 import ControlFolios from "./vistas/ControlFolios";
@@ -45,8 +46,11 @@ export default function App() {
       <aside className="menu">
         <button className="marca" onClick={() => setPantalla({ tipo: "panel" })}>
           <small>Defensa tributaria</small>
-          <img src="/brand/logo-azul.png" alt="Torres Business & Law Firm" />
-          <span>Tax Defense Suite</span>
+          <span className="logo">
+            <img src="/brand/balanza.png" alt="" />
+            <span><b>TORRES</b><i>Business &amp; Law Firm</i><em>Consultoría estratégica</em></span>
+          </span>
+          <span className="producto">Tax Defense Suite</span>
         </button>
         <button className="nuevo" onClick={() => setPantalla({ tipo: "nuevo" })}><FolderPlus />Abrir expediente</button>
 
@@ -115,6 +119,22 @@ export default function App() {
 function NuevoExpediente({ cancelar, listo }: { cancelar: () => void; listo: (id: number) => void }) {
   const [f, setF] = useState<Record<string, string>>({ impuesto: "Impuesto a la Renta", ejercicio: String(new Date().getFullYear() - 1) });
   const [error, setError] = useState<string | null>(null);
+  const [leida, setLeida] = useState<{ lectura: Lectura; archivo: File } | null>(null);
+
+  function alLeer(l: Lectura, archivo: File) {
+    setLeida({ lectura: l, archivo });
+    const v = (k: string) => (l.datos[k] ? String(l.datos[k].valor) : undefined);
+    const nuevo = { ...f };
+    for (const [campo, clave] of [["ruc", "ruc"], ["razon_social", "razon_social"], ["impuesto", "impuesto"],
+      ["ejercicio", "ejercicio"], ["administracion", "administracion"], ["orden_numero", "numero"],
+      ["orden_emision", "fecha_emision"], ["auditor_responsable", "auditor_responsable"], ["auditor_alterno", "auditor_alterno"],
+      ["contador_ejercicio", "contador_ejercicio"], ["contador_actual", "contador_actual"]] as const) {
+      if (v(clave)) nuevo[campo] = v(clave)!;
+    }
+    if (v("ciudad")) nuevo.canton = v("ciudad")!;
+    setF(nuevo);
+    if (l.tipo && l.tipo !== "ORDEN") setError("Este documento no parece una orden de determinación: revisa los datos.");
+  }
   const campo = (k: string, nombre: string, tipo = "text") => (
     <label>{nombre}<input type={tipo} value={f[k] ?? ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>
   );
@@ -122,13 +142,18 @@ function NuevoExpediente({ cancelar, listo }: { cancelar: () => void; listo: (id
   async function guardar() {
     setError(null);
     try {
-      const r = await enviar<{ expediente_id: number }>("/api/expedientes", "POST", {
+      const r = await enviar<{ expediente_id: number; orden_acto_id: number | null }>("/api/expedientes", "POST", {
         ruc: f.ruc, razon_social: f.razon_social, impuesto: f.impuesto, ejercicio: Number(f.ejercicio),
         administracion: f.administracion || null, orden_numero: f.orden_numero, orden_emision: f.orden_emision || null,
         orden_notificacion: f.orden_notificacion || null, auditor_responsable: f.auditor_responsable || null,
         auditor_alterno: f.auditor_alterno || null, contador_ejercicio: f.contador_ejercicio || null,
         contador_actual: f.contador_actual || null,
       });
+      if (f.canton) {
+        const canton = f.canton.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+        await enviar(`/api/expedientes/${r.expediente_id}/canton`, "POST", { canton });
+      }
+      if (leida && r.orden_acto_id) await guardarEnActo(leida.archivo, r.orden_acto_id);
       listo(r.expediente_id);
     } catch (e) {
       setError((e as Error).message);
@@ -138,6 +163,8 @@ function NuevoExpediente({ cancelar, listo }: { cancelar: () => void; listo: (id
   return (
     <section>
       <h1>Abrir expediente desde la orden de determinación</h1>
+      <CargarPdf alLeer={alLeer} texto="Cargar la orden de determinación (PDF) y llenar solo" />
+      {leida && <DatosLeidos lectura={leida.lectura} archivo={leida.archivo.name} />}
       <div className="tarjeta formulario">
         {campo("ruc", "RUC")}{campo("razon_social", "Razón social")}
         {campo("impuesto", "Impuesto")}{campo("ejercicio", "Ejercicio fiscal", "number")}
@@ -145,6 +172,7 @@ function NuevoExpediente({ cancelar, listo }: { cancelar: () => void; listo: (id
         {campo("orden_emision", "Emisión de la orden", "date")}{campo("orden_notificacion", "Notificación de la orden", "date")}
         {campo("auditor_responsable", "Auditor responsable")}{campo("auditor_alterno", "Auditor alterno")}
         {campo("contador_ejercicio", "Contador del ejercicio")}{campo("contador_actual", "Contador actual")}
+        {campo("canton", "Cantón de la autoridad (para los feriados locales)")}
         <div className="ancho">
           <button className="boton" onClick={guardar}>Abrir expediente</button>{" "}
           <button className="boton secundario" onClick={cancelar}>Cancelar</button>
