@@ -288,6 +288,27 @@ def importar_precedentes(datos: dict, conn=Depends(conexion)):
         raise HTTPException(400, f"no se pudo importar: {e}")
 
 
+@app.post("/api/precedentes/leer")
+async def leer_sentencia(archivo: UploadFile = File(...)):
+    """Lee una sentencia o una edición del Registro Oficial (PDF con texto) y propone las fichas que encuentra.
+
+    No guarda nada: el abogado completa la regla, el resultado y las causales, y recién entonces se importa.
+    """
+    from ..jurisprudencia import registro_oficial as ro
+    with tempfile.TemporaryDirectory() as d:
+        ruta = Path(d) / "sentencia.pdf"
+        with ruta.open("wb") as f:
+            shutil.copyfileobj(archivo.file, f)
+        texto = ro.texto(ruta)
+    if len(texto.strip()) < 200:
+        raise HTTPException(400, "el PDF no tiene texto: es una imagen escaneada (pásalo antes por el OCR)")
+    encontradas = ro.separar(texto, archivo.filename or "sentencia")
+    if not encontradas:
+        plano = " ".join(texto.split())
+        encontradas = [ro.Sentencia("", archivo.filename or "", 1, None, None, None, plano[:1200])]
+    return {"sentencias": [ro.asdict(x) for x in encontradas], "tributaria": ro.es_tributaria(texto)}
+
+
 @app.post("/api/precedentes/{precedente_id}/verificar")
 def verificar_precedente(precedente_id: int, conn=Depends(conexion)):
     precedentes.verificar(conn, precedente_id, USUARIO)

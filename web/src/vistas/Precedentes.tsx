@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { enviar, fecha, pedir } from "../api";
+import NuevaFicha from "./NuevaFicha";
 
 type Precedente = {
   id: number; proceso: string; instancia: string; organo: string; ciudad: string | null; fecha: string;
@@ -22,6 +23,7 @@ const INSTANCIA: Record<string, string> = {
 export default function Precedentes() {
   const [datos, setDatos] = useState<{ precedentes: Precedente[]; por_causal: PorCausal[] } | null>(null);
   const [causal, setCausal] = useState<string | null>(null);
+  const [nueva, setNueva] = useState(false);
   const cargar = () => pedir<typeof datos>(`/api/precedentes${causal ? `?causal=${encodeURIComponent(causal)}` : ""}`).then(setDatos);
   useEffect(() => { cargar(); }, [causal]);
   if (!datos) return <p>Cargando…</p>;
@@ -30,6 +32,8 @@ export default function Precedentes() {
     <>
       <h1>Precedentes</h1>
       <p className="sub">El resultado se lee desde el contribuyente. Cada ficha la revisa un abogado antes de citarla.</p>
+      {!nueva && <p><button className="boton" onClick={() => setNueva(true)}>+ Nueva ficha desde una sentencia</button></p>}
+      {nueva && <NuevaFicha cancelar={() => setNueva(false)} listo={() => { setNueva(false); cargar(); }} />}
       <section>
         <h2>Cómo se ha resuelto cada causal</h2>
         <div className="tabla">

@@ -135,3 +135,4 @@ b.obligatorio { color: var(--azul); font-size: 12px; }
 .etiqueta.obligatorio { background: var(--azul); color: #fff; }
 .etiqueta.derogado { background: #f9e5e3; color: var(--rojo); }
 blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--azul); background: #f4f7fb; font-style: italic; }
+.formulario textarea { min-height: 70px; font: inherit; padding: 6px 8px; border: 1px solid var(--linea); border-radius: 6px; }
