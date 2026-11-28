@@ -136,3 +136,40 @@ b.obligatorio { color: var(--azul); font-size: 12px; }
 .etiqueta.derogado { background: #f9e5e3; color: var(--rojo); }
 blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--azul); background: #f4f7fb; font-style: italic; }
 .formulario textarea { min-height: 70px; font: inherit; padding: 6px 8px; border: 1px solid var(--linea); border-radius: 6px; }
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Lenguaje visual común de los sistemas Torres (mismos valores que Servicios Tributarios, components/sheet/DataSheet):
+ * página blanca, tarjetas redondeadas con sombra suave, encabezados de tabla grises, fila marcada en azul claro con
+ * barra azul Torres a la izquierda, celdas con línea fina, foco azul. Verde y rojo solo como colores de estado.
+ * ------------------------------------------------------------------------------------------------------------- */
+:root {
+  --fondo: #ffffff;
+  --linea: #e5e5e5;
+  --encabezado: #f5f5f5;
+  --hover: #f0f5fa;
+  --marcada: #e3ecf5;
+  --sombra: 0 1px 2px rgba(15, 23, 42, .06), 0 1px 3px rgba(15, 23, 42, .08);
+  --sombra-alta: 0 4px 12px rgba(15, 23, 42, .10);
+  --radio: 10px;
+}
+.tarjeta, .kpi, .tabla, .alerta, .linea .cuerpo { border-color: var(--linea); border-radius: var(--radio); box-shadow: var(--sombra); }
+.tarjeta.caso:hover, .alerta:hover { box-shadow: var(--sombra-alta); border-color: var(--azul); }
+.tabla { border-radius: var(--radio); }
+table { font-size: 14px; }
+th { background: var(--encabezado); color: #1d2733; font-weight: 600; border-bottom: 1px solid rgba(0, 0, 0, .12);
+  border-left: 1px solid rgba(0, 0, 0, .08); }
+th:first-child, td:first-child { border-left: 0; }
+td { border-top: 1px solid rgba(0, 0, 0, .08); border-left: 1px solid rgba(0, 0, 0, .06); }
+tbody tr { cursor: default; }
+tr:hover td { background: var(--hover); }
+tr.marcada td { background: var(--marcada); }
+tr.marcada td:first-child { box-shadow: inset 3px 0 0 0 var(--azul); }
+.boton { border-radius: 8px; box-shadow: var(--sombra); }
+.boton:hover { background: #003a6c; }
+.boton.secundario { background: #fff; color: #1d2733; border: 1px solid var(--linea); }
+.boton.secundario:hover { background: var(--hover); }
+.boton:disabled { opacity: .5; cursor: default; }
+input, select, .formulario textarea { border-color: #d4d4d4; border-radius: 8px; }
+input:focus, select:focus, .formulario textarea:focus { outline: 3px solid rgba(0, 73, 135, .18); border-color: var(--azul); }
+.pestanas { border-bottom-color: var(--linea); }
+.etiqueta, .estado { border-radius: 999px; }
