@@ -278,7 +278,20 @@ def importar_ficha(datos: dict, conn=Depends(conexion)):
 # --- Precedentes ----------------------------------------------------------------------------------------------------
 @app.get("/api/precedentes")
 def lista_precedentes(causal: str | None = None, conn=Depends(conexion)):
-    return {"precedentes": precedentes.listar(conn, causal), "por_causal": precedentes.por_causal(conn)}
+    return {"precedentes": precedentes.listar(conn, causal), "por_causal": precedentes.por_causal(conn),
+            "causas": precedentes.causas(conn)}
+
+
+@app.post("/api/causas/{causa_id}")
+def actualizar_causa(causa_id: int, datos: dict, conn=Depends(conexion)):
+    """Estado de la causa, tipo de acción, cuantía, objeto y actos impugnados; cada cambio va a la bitácora."""
+    try:
+        precedentes.actualizar_causa(conn, causa_id, datos, USUARIO)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:                    # p. ej. un estado que no existe: lo rechaza la base
+        raise HTTPException(400, f"dato inválido: {e}")
+    return {"ok": True}
 
 
 @app.post("/api/precedentes/importar")

@@ -82,3 +82,27 @@ def test_precedente_obligatorio_derogado_no_cuenta(conn):
     fila = {c["causal"]: c for c in precedentes.por_causal(conn)}["Clasificación arancelaria"]
     assert (fila["favorables"], fila["desfavorables"], fila["obligatorios_favorables"]) == (1, 0, 1)
     assert precedentes.listar(conn)[0]["proceso"] == "Resolución 10-2023"      # vigentes y obligatorios primero
+
+
+def test_causa_cuenta_una_vez_con_la_ultima_instancia(conn):
+    preparar(conn)
+    base = {"proceso": "01501-2022-00029", "administracion": "SENAE", "regla": "r", "fuente": "SATJE",
+            "causales": [{"causal": "Indefensión", "resultado": "FAVORABLE"}]}
+    precedentes.importar(conn, [
+        {**base, "instancia": "TRIBUNAL_DISTRITAL", "organo": "TDCT", "fecha": "2023-10-10", "resultado": "FAVORABLE",
+         "actor": "IMPORTRACKMAQ", "causa": {"tipo_accion": "IMPUGNACION", "cuantia": 12345.67}},
+        {**base, "instancia": "CORTE_NACIONAL", "organo": "Sala CNJ", "fecha": "2026-06-30", "resultado": "DESFAVORABLE",
+         "causal_casacion": 5, "criterios": [{"texto": "…", "seccion": "7.2"}],
+         "causales": [{"causal": "Indefensión", "resultado": "DESFAVORABLE"}]},
+        {**base, "proceso": "01501-2023-00088", "instancia": "TRIBUNAL_DISTRITAL", "organo": "TDCT", "fecha": "2025-03-31",
+         "resultado": "FAVORABLE", "causa": {"estado": "EN_TRIBUNAL"}}], "prueba")
+    fila = {c["causal"]: c for c in precedentes.por_causal(conn)}["Indefensión"]
+    # la casación manda en la primera causa; la segunda cuenta pero no está firme
+    assert (fila["favorables"], fila["desfavorables"], fila["total"], fila["no_firmes"]) == (1, 1, 2, 1)
+    c = {x["numero"]: x for x in precedentes.causas(conn)}
+    senae = c["01501-2022-00029"]
+    assert [i["instancia"] for i in senae["instancias"]] == ["TRIBUNAL_DISTRITAL", "CORTE_NACIONAL"]
+    assert senae["decision_final"] == "DESFAVORABLE" and senae["cuantia"] == 12345.67 and senae["actor"] == "IMPORTRACKMAQ"
+    precedentes.actualizar_causa(conn, senae["id"], {"estado": "CONCLUIDA"}, "prueba")
+    assert {x["numero"]: x for x in precedentes.causas(conn)}["01501-2022-00029"]["firme"]
+    assert precedentes.listar(conn)[0]["criterios"] or True

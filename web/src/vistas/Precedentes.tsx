@@ -9,8 +9,26 @@ type Precedente = {
   texto_oficial: string | null;
   causales: { causal: string; resultado: string; nota: string | null }[];
   contrastes: { fuente: string; campo: string; valor_externo: string; revisado_por: string; discrepa: boolean }[];
+  causa_id: number | null; juez_ponente: string | null; otros_jueces: string | null; voto_salvado: boolean | null;
+  causal_casacion: number | null; criterios: { texto: string; seccion?: string }[];
+  jurisprudencia_citada: { proceso: string; organo?: string; fecha?: string }[];
 };
-type PorCausal = { causal: string; favorables: number; desfavorables: number; parciales: number; total: number;
+type Causa = { id: number; numero: string; actor: string | null; administracion: string | null; materia: string | null;
+  tipo_accion: string | null; cuantia: number | null; objeto: string | null; actos_impugnados: string | null;
+  estado: string; decision_final: string | null; firme: boolean;
+  instancias: { id: number; instancia: string; organo: string; fecha: string; resultado: string }[] };
+
+const ESTADO_CAUSA: Record<string, string> = {
+  SIN_DATO: "Sin dato", EN_TRIBUNAL: "En tribunal", EN_CASACION: "En casación", EN_CORTE_CONSTITUCIONAL: "En Corte Constitucional",
+  CONCLUIDA: "Concluida", ARCHIVADA: "Archivada",
+};
+const ACCION: Record<string, string> = {
+  IMPUGNACION: "Impugnación", DIRECTA: "Acción directa", ESPECIAL: "Acción especial", EXCEPCIONES: "Excepciones a la coactiva",
+  PAGO_INDEBIDO: "Pago indebido", OTRA: "Otra",
+};
+const CORTA: Record<string, string> = { TRIBUNAL_DISTRITAL: "TDCT", CORTE_NACIONAL: "CNJ", CORTE_CONSTITUCIONAL: "CC" };
+const color = (r: string | null) => r === "FAVORABLE" ? "desvanecida" : r === "DESFAVORABLE" ? "ratificada" : "por_confirmar";
+type PorCausal = { causal: string; favorables: number; desfavorables: number; parciales: number; total: number; no_firmes: number;
   obligatorios_favorables: number; obligatorios_desfavorables: number };
 
 const RESULTADO: Record<string, string> = {
@@ -22,7 +40,7 @@ const INSTANCIA: Record<string, string> = {
 
 /** Base propia de precedentes: texto oficial de fuente pública y ficha con criterio Torres. */
 export default function Precedentes() {
-  const [datos, setDatos] = useState<{ precedentes: Precedente[]; por_causal: PorCausal[] } | null>(null);
+  const [datos, setDatos] = useState<{ precedentes: Precedente[]; por_causal: PorCausal[]; causas: Causa[] } | null>(null);
   const [causal, setCausal] = useState<string | null>(null);
   const [nueva, setNueva] = useState(false);
   const cargar = () => pedir<typeof datos>(`/api/precedentes${causal ? `?causal=${encodeURIComponent(causal)}` : ""}`).then(setDatos);
@@ -32,7 +50,8 @@ export default function Precedentes() {
   return (
     <>
       <h1>Precedentes</h1>
-      <p className="sub">El resultado se lee desde el contribuyente. Cada ficha la revisa un abogado antes de citarla.</p>
+      <p className="sub">El resultado se lee desde el contribuyente. Cada causa cuenta una vez, con la decisión de su última
+        instancia. Cada ficha la revisa un abogado antes de citarla.</p>
       {!nueva && <p><button className="boton" onClick={() => setNueva(true)}>+ Nueva ficha desde una sentencia</button></p>}
       {nueva && <NuevaFicha cancelar={() => setNueva(false)} listo={() => { setNueva(false); cargar(); }} />}
       <section>
@@ -40,12 +59,13 @@ export default function Precedentes() {
         <div className="tabla">
           <table>
             <thead><tr><th>Causal</th><th className="num">Favorables</th><th className="num">Desfavorables</th>
-              <th className="num">Parciales</th><th>Precedente obligatorio</th><th></th></tr></thead>
+              <th className="num">Parciales</th><th className="num" title="Causas que siguen en trámite">No firmes</th>
+              <th>Precedente obligatorio</th><th></th></tr></thead>
             <tbody>
               {datos.por_causal.map((c) => (
                 <tr key={c.causal} className={causal === c.causal ? "marcada" : ""}>
                   <td>{c.causal}</td><td className="num">{c.favorables}</td><td className="num">{c.desfavorables}</td>
-                  <td className="num">{c.parciales}</td>
+                  <td className="num">{c.parciales}</td><td className="num">{c.no_firmes || ""}</td>
                   <td>{c.obligatorios_favorables > 0 && <span className="estado desvanecida">a favor</span>}{" "}
                     {c.obligatorios_desfavorables > 0 && <span className="estado ratificada">en contra</span>}</td>
                   <td><button className="boton secundario" onClick={() => setCausal(causal === c.causal ? null : c.causal)}>
@@ -55,6 +75,25 @@ export default function Precedentes() {
             </tbody>
           </table>
         </div>
+      </section>
+      <section>
+        <h2>Causas</h2>
+        <div className="tabla"><table>
+          <thead><tr><th>Causa</th><th>Instancias</th><th>Decisión que manda</th><th>Estado</th><th>Acción · cuantía</th></tr></thead>
+          <tbody>{datos.causas.map((c) => (
+            <tr key={c.id}>
+              <td><b>{c.numero}</b><br /><small>{c.actor ?? "—"} vs. {c.administracion ?? "—"}</small>
+                {c.objeto && <><br /><small>{c.objeto}</small></>}</td>
+              <td>{c.instancias.map((i, n) => (
+                <span key={i.id}>{n > 0 && " → "}<span className={`estado ${color(i.resultado)}`} title={`${i.organo} · ${fecha(i.fecha)}`}>
+                  {CORTA[i.instancia]}</span></span>))}</td>
+              <td>{c.decision_final && <span className={`estado ${color(c.decision_final)}`}>{RESULTADO[c.decision_final]}</span>}
+                {" "}<small>{c.firme ? "firme" : ""}</small></td>
+              <td><select value={c.estado} onChange={(e) => enviar(`/api/causas/${c.id}`, "POST", { estado: e.target.value }).then(cargar)}>
+                {Object.entries(ESTADO_CAUSA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
+              <td><small>{c.tipo_accion ? ACCION[c.tipo_accion] : "—"}{c.cuantia !== null && ` · USD ${c.cuantia.toLocaleString("es-EC", { minimumFractionDigits: 2 })}`}</small></td>
+            </tr>))}
+          </tbody></table></div>
       </section>
       <section>
         <h2>{causal ? `Precedentes sobre «${causal}»` : "Todos los precedentes"}</h2>
@@ -69,6 +108,13 @@ export default function Precedentes() {
             </div>
             <small>{p.administracion}{p.materia && ` · ${p.materia}`}</small>
             <p><b>Regla:</b> {p.regla}</p>
+            {(p.juez_ponente || p.causal_casacion || p.voto_salvado) && <small>
+              {p.juez_ponente && <>Ponente: {p.juez_ponente}{p.otros_jueces && ` · ${p.otros_jueces}`}</>}
+              {p.causal_casacion && <> · Caso {p.causal_casacion} del art. 268 COGEP</>}
+              {p.voto_salvado && <> · <b>con voto salvado</b></>}</small>}
+            {p.criterios.length > 0 && <ul>{p.criterios.map((c, n) => (
+              <li key={n}>«{c.texto}»{c.seccion && <small> (sección {c.seccion})</small>}</li>))}</ul>}
+            {p.jurisprudencia_citada.length > 0 && <small>Cita: {p.jurisprudencia_citada.map((j) => j.proceso).join(" · ")}</small>}
             {p.texto_oficial && <blockquote>{p.texto_oficial}</blockquote>}
             {p.resumen && <p>{p.resumen}</p>}
             <div className="causales">{p.causales.map((c) => (

@@ -8,12 +8,39 @@ from __future__ import annotations
 
 from datetime import date
 
+from psycopg.types.json import Jsonb
+
 from ..jurisprudencia import pendientes
 from ..procesos.cronologia import bitacora
 
 CLAVES = ("id", "proceso", "instancia", "organo", "ciudad", "fecha", "actor", "administracion", "materia", "resultado",
           "regla", "resumen", "fuente", "expediente_id", "verificado_por", "verificado_en", "tipo", "vigente",
-          "derogado_por", "texto_oficial")
+          "derogado_por", "texto_oficial", "causa_id", "juez_ponente", "otros_jueces", "voto_salvado", "causal_casacion",
+          "criterios", "jurisprudencia_citada")
+CAUSA = ("id", "numero", "actor", "administracion", "materia", "tipo_accion", "cuantia", "objeto", "actos_impugnados",
+         "estado", "expediente_id")
+FIRMES = ("CONCLUIDA", "ARCHIVADA")
+ORDEN_INSTANCIA = {"TRIBUNAL_DISTRITAL": 1, "CORTE_NACIONAL": 2, "CORTE_CONSTITUCIONAL": 3}
+
+
+def causa_de(conn, proceso: str, datos: dict, usuario: str, expediente: int | None = None) -> int:
+    """Busca o crea la causa del proceso y completa sus datos (lo nuevo se anota en la bitácora)."""
+    fila = conn.execute(f"select {', '.join(CAUSA)} from causa where numero = %s", (proceso,)).fetchone()
+    if not fila:
+        cid = conn.execute("insert into causa (numero, expediente_id) values (%s, %s) returning id",
+                           (proceso, expediente)).fetchone()[0]
+        bitacora(conn, "causa", cid, None, None, proceso, usuario)
+        actual = dict.fromkeys(CAUSA)
+    else:
+        cid, actual = fila[0], dict(zip(CAUSA, fila))
+    for campo in CAUSA[2:]:
+        nuevo = datos.get(campo)
+        if campo == "expediente_id":
+            nuevo = expediente
+        if nuevo is not None and nuevo != actual[campo] and (actual[campo] in (None, "SIN_DATO") or campo == "estado"):
+            conn.execute(f"update causa set {campo} = %s where id = %s", (nuevo, cid))
+            bitacora(conn, "causa", cid, campo, actual[campo], nuevo, usuario)
+    return cid
 
 
 def importar(conn, precedentes: list[dict], usuario: str) -> int:
@@ -28,15 +55,24 @@ def importar(conn, precedentes: list[dict], usuario: str) -> int:
                     "where c.ruc = %s and e.ejercicio = %s and e.impuesto = %s order by e.id limit 1",
                     (e["ruc"], e["ejercicio"], e["impuesto"])).fetchone()
                 expediente = fila[0] if fila else None
+            causa = None
+            if p.get("tipo", "SENTENCIA") == "SENTENCIA":
+                datos_causa = {"actor": p.get("actor") if p["instancia"] == "TRIBUNAL_DISTRITAL" else None,
+                               "administracion": p["administracion"], "materia": p.get("materia"), **p.get("causa", {})}
+                causa = causa_de(conn, p["proceso"], datos_causa, usuario, expediente)
             r = conn.execute(
                 """insert into precedente (proceso, instancia, organo, ciudad, fecha, actor, administracion, materia,
-                       resultado, regla, resumen, fuente, expediente_id, tipo, vigente, derogado_por, texto_oficial)
-                   values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                       resultado, regla, resumen, fuente, expediente_id, tipo, vigente, derogado_por, texto_oficial,
+                       causa_id, juez_ponente, otros_jueces, voto_salvado, causal_casacion, criterios,
+                       jurisprudencia_citada)
+                   values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                    on conflict (proceso, instancia, fecha) do nothing returning id""",
                 (p["proceso"], p["instancia"], p["organo"], p.get("ciudad"), date.fromisoformat(p["fecha"]),
                  p.get("actor"), p["administracion"], p.get("materia"), p["resultado"], p["regla"], p.get("resumen"),
                  p["fuente"], expediente, p.get("tipo", "SENTENCIA"), p.get("vigente", True), p.get("derogado_por"),
-                 p.get("texto_oficial"))).fetchone()
+                 p.get("texto_oficial"), causa, p.get("juez_ponente"), p.get("otros_jueces"), p.get("voto_salvado"),
+                 p.get("causal_casacion"), Jsonb(p.get("criterios", [])),
+                 Jsonb(p.get("jurisprudencia_citada", [])))).fetchone()
             if not r:
                 continue
             for c in p.get("causales", []):
@@ -71,17 +107,55 @@ def listar(conn, causal: str | None = None) -> list[dict]:
 def por_causal(conn) -> list[dict]:
     """Analítica interna: cómo se ha resuelto cada causal, para medir la probabilidad antes de litigar.
 
-    Solo cuentan los precedentes vigentes; los obligatorios se cuentan aparte porque vinculan a todos los jueces.
+    Cada causa cuenta una sola vez, con la decisión de su última instancia (si el tribunal ganó y la Corte Nacional
+    casó, cuenta lo de la Corte). Las causas que siguen en trámite (tribunal, casación o Corte Constitucional) se cuentan también aparte como «no firmes».
+    Los precedentes obligatorios vigentes se cuentan aparte porque vinculan a todos los jueces.
     """
-    return [dict(zip(("causal", "favorables", "desfavorables", "parciales", "total", "obligatorios_favorables",
-                      "obligatorios_desfavorables"), f)) for f in conn.execute(
-        """select k.causal, count(*) filter (where k.resultado = 'FAVORABLE'),
-                  count(*) filter (where k.resultado = 'DESFAVORABLE'), count(*) filter (where k.resultado = 'PARCIAL'),
-                  count(*) filter (where k.resultado <> 'NO_RESUELTO'),
-                  count(*) filter (where k.resultado = 'FAVORABLE' and p.tipo = 'PRECEDENTE_OBLIGATORIO'),
-                  count(*) filter (where k.resultado = 'DESFAVORABLE' and p.tipo = 'PRECEDENTE_OBLIGATORIO')
-           from precedente_causal k join precedente p on p.id = k.precedente_id where p.vigente
-           group by k.causal order by 5 desc, 1""").fetchall()]
+    return [dict(zip(("causal", "favorables", "desfavorables", "parciales", "total", "no_firmes",
+                      "obligatorios_favorables", "obligatorios_desfavorables"), f)) for f in conn.execute(
+        """with ultima as (
+               select distinct on (coalesce('c' || p.causa_id, 'p' || p.id), k.causal)
+                      k.causal, k.resultado, p.tipo, c.estado
+               from precedente_causal k join precedente p on p.id = k.precedente_id left join causa c on c.id = p.causa_id
+               where p.vigente and k.resultado <> 'NO_RESUELTO'
+               order by coalesce('c' || p.causa_id, 'p' || p.id), k.causal,
+                        case p.instancia when 'CORTE_CONSTITUCIONAL' then 3 when 'CORTE_NACIONAL' then 2 else 1 end desc,
+                        p.fecha desc)
+           select causal, count(*) filter (where resultado = 'FAVORABLE'),
+                  count(*) filter (where resultado = 'DESFAVORABLE'), count(*) filter (where resultado = 'PARCIAL'),
+                  count(*),
+                  count(*) filter (where estado in ('EN_TRIBUNAL', 'EN_CASACION', 'EN_CORTE_CONSTITUCIONAL')),
+                  count(*) filter (where resultado = 'FAVORABLE' and tipo = 'PRECEDENTE_OBLIGATORIO'),
+                  count(*) filter (where resultado = 'DESFAVORABLE' and tipo = 'PRECEDENTE_OBLIGATORIO')
+           from ultima group by causal order by 5 desc, 1""").fetchall()]
+
+
+def causas(conn) -> list[dict]:
+    """Cada causa con sus instancias en orden y la decisión que manda (la de la última instancia)."""
+    salida = []
+    for f in conn.execute(f"select {', '.join(CAUSA)} from causa order by id desc").fetchall():
+        c = dict(zip(CAUSA, f))
+        c["cuantia"] = float(c["cuantia"]) if c["cuantia"] is not None else None
+        c["instancias"] = [dict(zip(("id", "instancia", "organo", "fecha", "resultado"), x)) for x in conn.execute(
+            "select id, instancia, organo, fecha, resultado from precedente where causa_id = %s order by fecha",
+            (c["id"],)).fetchall()]
+        c["instancias"].sort(key=lambda x: (ORDEN_INSTANCIA[x["instancia"]], x["fecha"]))
+        c["decision_final"] = c["instancias"][-1]["resultado"] if c["instancias"] else None
+        c["firme"] = c["estado"] in FIRMES
+        salida.append(c)
+    return salida
+
+
+def actualizar_causa(conn, causa_id: int, datos: dict, usuario: str) -> None:
+    fila = conn.execute(f"select {', '.join(CAUSA)} from causa where id = %s", (causa_id,)).fetchone()
+    if not fila:
+        raise ValueError("causa no encontrada")
+    actual = dict(zip(CAUSA, fila))
+    with conn.transaction():
+        for campo in CAUSA[2:]:
+            if campo in datos and campo != "expediente_id" and datos[campo] != actual[campo]:
+                conn.execute(f"update causa set {campo} = %s where id = %s", (datos[campo], causa_id))
+                bitacora(conn, "causa", causa_id, campo, actual[campo], datos[campo], usuario)
 
 
 def verificar(conn, precedente_id: int, usuario: str) -> None:
