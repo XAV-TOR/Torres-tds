@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Building2, CalendarDays, FileCheck2, FolderPlus, Inbox, LayoutDashboard, Scale } from "lucide-react";
 import { enviar, Expediente, Patrocinado as TipoPatrocinado, pedir } from "./api";
 import Bitacora from "./vistas/Bitacora";
 import ControlFolios from "./vistas/ControlFolios";
@@ -42,25 +43,33 @@ export default function App() {
   return (
     <div className="app">
       <aside className="menu">
-        <div className="marca">
-          <img src="/balanza-azul.png" alt="" />
-          <div><strong>Torres TDS</strong><span>Tax Defense Suite</span></div>
-        </div>
-        <button className="nuevo" onClick={() => setPantalla({ tipo: "nuevo" })}>+ Abrir expediente</button>
-        <button className={activo("panel")} onClick={() => setPantalla({ tipo: "panel" })}>Panel de la firma</button>
+        <button className="marca" onClick={() => setPantalla({ tipo: "panel" })}>
+          <small>Defensa tributaria</small>
+          <img src="/brand/logo-azul.png" alt="Torres Business & Law Firm" />
+          <span>Tax Defense Suite</span>
+        </button>
+        <button className="nuevo" onClick={() => setPantalla({ tipo: "nuevo" })}><FolderPlus />Abrir expediente</button>
+
+        <h3>Inicio</h3>
+        <button className={activo("panel")} onClick={() => setPantalla({ tipo: "panel" })}><LayoutDashboard />Panel de la firma</button>
+
         <h3>Patrocinados</h3>
         {patrocinados.map((p) => (
           <button key={p.id} className={activo("patrocinado", p.id) || (dueno?.id === p.id ? "activo" : "")}
             onClick={() => setPantalla({ tipo: "patrocinado", id: p.id })}>
-            {p.razon_social}
-            <small>{p.expedientes} expedientes{p.rojas + p.ambar > 0 ? ` · ${p.rojas + p.ambar} alertas` : ""}</small>
+            <Building2 />
+            <span className="texto">{p.razon_social}<small>{p.expedientes} expedientes</small></span>
+            {p.rojas + p.ambar > 0 && <span className={`globo ${p.rojas ? "rojo" : ""}`} title="Alertas">{p.rojas + p.ambar}</span>}
           </button>
         ))}
-        <h3>Conocimiento</h3>
-        <button className={activo("precedentes")} onClick={() => setPantalla({ tipo: "precedentes" })}>Precedentes</button>
-        <button className={activo("conseguir")} onClick={() => setPantalla({ tipo: "conseguir" })}>Por conseguir</button>
-        <button className={activo("feriados")} onClick={() => setPantalla({ tipo: "feriados" })}>Feriados</button>
-        <button className={activo("folios")} onClick={() => setPantalla({ tipo: "folios" })}>Control de folios</button>
+
+        <h3>Jurisprudencia</h3>
+        <button className={activo("precedentes")} onClick={() => setPantalla({ tipo: "precedentes" })}><Scale />Precedentes</button>
+        <button className={activo("conseguir")} onClick={() => setPantalla({ tipo: "conseguir" })}><Inbox />Por conseguir</button>
+
+        <h3>Herramientas</h3>
+        <button className={activo("feriados")} onClick={() => setPantalla({ tipo: "feriados" })}><CalendarDays />Feriados</button>
+        <button className={activo("folios")} onClick={() => setPantalla({ tipo: "folios" })}><FileCheck2 />Control de folios</button>
       </aside>
 
       <main>

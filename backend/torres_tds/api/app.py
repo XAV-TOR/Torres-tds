@@ -51,6 +51,23 @@ def _expediente(conn, expediente_id: int) -> None:
         raise HTTPException(404, "expediente no encontrado")
 
 
+@app.get("/api/expedientes/{expediente_id}/glosas.xlsx")
+def exportar_glosas(expediente_id: int, conn=Depends(conexion)):
+    """Matriz de glosas en Excel (estructura del papel de trabajo de la firma, con fórmulas vivas)."""
+    from fastapi.responses import Response
+    from ..glosas import exportar
+    _expediente(conn, expediente_id)
+    nombre = conn.execute("select c.razon_social || ' ' || e.impuesto || ' ' || e.ejercicio from expediente e "
+                          "join cliente c on c.id = e.cliente_id where e.id = %s", (expediente_id,)).fetchone()[0]
+    import unicodedata
+    from urllib.parse import quote
+    archivo = "Glosas " + "".join(ch for ch in nombre if ch.isalnum() or ch in " -")[:80] + ".xlsx"
+    simple = unicodedata.normalize("NFKD", archivo).encode("ascii", "ignore").decode()
+    return Response(exportar.exportar(conn, expediente_id),
+                    media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f"attachment; filename=\"{simple}\"; filename*=UTF-8''{quote(archivo)}"})
+
+
 @app.get("/api/expedientes/{expediente_id}/glosas")
 def glosas(expediente_id: int, conn=Depends(conexion)):
     _expediente(conn, expediente_id)

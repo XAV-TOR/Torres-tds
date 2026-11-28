@@ -39,6 +39,9 @@ Producto hermano de Torres BMS (`XAV-TOR/torres-erp`): mismas convenciones, mism
 
 ## Interfaz
 
-Se reutilizan los componentes y reglas visuales de Torres BMS (buscadores, listas, campos, colores por significado,
-menú lateral) y el manual de marca vigente: azul #004987, gris #76777A y blanco; Century Gothic en títulos y Calibri
-en texto.
+Todos los sistemas de la firma se ven igual (regla de Xavier, 28-nov-2026): se copian los valores de Servicios
+Tributarios (front-torres-roxium): menú lateral claro con íconos y azul Torres sólido en lo seleccionado, tablas con la
+fila marcada en azul claro y barra azul, tarjetas con sombra suave, letra Source Sans 3 en el texto y Cormorant
+Garamond en los títulos (archivos locales en web/public/fonts). Colores de marca: azul #004987, gris #76777A y blanco;
+verde y rojo solo como colores de estado. Los entregables en Excel siguen el manual de marca: Century Gothic en
+títulos y Calibri en el texto.

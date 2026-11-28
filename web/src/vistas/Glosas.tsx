@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Fragment } from "react";
+import { FileSpreadsheet } from "lucide-react";
 import { pedir, usd } from "../api";
 import Sugeridos, { Hallazgo } from "./Sugeridos";
 
@@ -45,7 +46,11 @@ export default function Glosas({ expediente }: { expediente: number }) {
   }, [expediente]);
   return (
     <section>
-      <h2>Glosas</h2>
+      <div className="encabezado">
+        <h2>Glosas</h2>
+        {glosas.length > 0 && <a className="boton" href={`/api/expedientes/${expediente}/glosas.xlsx`}>
+          <FileSpreadsheet size={16} /> Descargar Excel</a>}
+      </div>
       {!glosas.length && <p>Las glosas aparecen cuando se registra el acta borrador.</p>}
       {glosas.length > 0 && (
         <div className="tabla">

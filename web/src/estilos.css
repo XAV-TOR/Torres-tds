@@ -198,3 +198,39 @@ input:focus, select:focus, .formulario textarea:focus { outline: 3px solid rgba(
 .menu .nuevo:hover { background: rgba(0, 73, 135, .10); }
 /* Pestañas del expediente con la misma forma de marcar lo abierto */
 .pestanas button:hover { color: var(--azul); }
+
+/* Letra de Servicios Tributarios: Source Sans 3 para el texto y Cormorant Garamond para los títulos (archivos locales). */
+@font-face { font-family: "Source Sans 3"; src: url("/fonts/source-sans-3-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Source Sans 3"; src: url("/fonts/source-sans-3-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Source Sans 3"; src: url("/fonts/source-sans-3-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Source Sans 3"; src: url("/fonts/source-sans-3-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Cormorant Garamond"; src: url("/fonts/cormorant-garamond-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Cormorant Garamond"; src: url("/fonts/cormorant-garamond-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Cormorant Garamond"; src: url("/fonts/cormorant-garamond-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+:root { font-family: "Source Sans 3", "Segoe UI", Arial, sans-serif; color: #0b2b4c; }
+body { background: #f4f7fa; }
+h1, h2, h3, .marca strong { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; letter-spacing: .01em; }
+h1 { font-size: 30px; } h2 { font-size: 22px; }
+input, select, button, textarea { font-family: inherit; }
+
+/* Menú: logo de la firma, grupos e íconos como en Servicios Tributarios */
+.menu { display: flex; flex-direction: column; gap: 1px; }
+.menu .marca { display: block; width: 100%; background: none; border: 0; border-bottom: 1px solid var(--linea); border-radius: 0;
+  padding: 4px 8px 14px; margin-bottom: 12px; text-align: left; cursor: pointer; }
+.menu .marca:hover { background: none; }
+.menu .marca small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .24em; color: #1c2a3d; opacity: .7; }
+.menu .marca img { display: block; width: auto; max-width: 170px; height: auto; margin: 6px 0 4px; }
+.menu .marca span { display: block; font-size: 12px; color: var(--azul); font-weight: 600; letter-spacing: .04em; opacity: 1; }
+.menu h3 { font-family: "Source Sans 3", Arial, sans-serif; font-size: 11px; text-transform: uppercase; letter-spacing: .12em; }
+.menu button { display: flex; align-items: center; gap: 9px; }
+.menu button svg { width: 16px; height: 16px; flex-shrink: 0; opacity: .85; }
+.menu button .texto { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.menu button .texto small { margin-top: 2px; }
+.menu .nuevo { justify-content: center; }
+.menu .globo { margin-left: auto; background: #fbeedd; color: var(--naranja); border-radius: 999px; font-size: 11px; font-weight: 700;
+  padding: 1px 7px; }
+.menu .globo.rojo { background: #f9e5e3; color: var(--rojo); }
+.menu button.activo .globo { background: #fff; }
+.menu button.activo svg { opacity: 1; }
+.tarjeta, .kpi, .tabla, .alerta { background: #fff; }
+a.boton { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
