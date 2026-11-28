@@ -45,3 +45,25 @@ def test_feriado_de_cuenca_corre_el_plazo_solo_en_cuenca(conn):
     assert date(2026, 4, 13) not in cronologia.feriados(conn, "CUENCA")
     assert len(recalcular(conn)) == 2
     assert panel.alertas(conn, hoy=date(2026, 4, 10))     # el panel sigue calculando con el calendario de cada cantón
+
+
+def test_actualizar_hoy_propone_y_el_abogado_confirma(conn):
+    from torres_tds.plazos import actualizar_feriados as af
+    migrar(conn, salida=io.StringIO())
+    assert af.trasladar(date(2023, 4, 12)) == date(2023, 4, 14)       # miércoles → viernes
+    assert af.trasladar(date(2023, 7, 25)) == date(2023, 7, 24)       # martes → lunes
+    assert af.trasladar(date(2025, 12, 6)) == date(2025, 12, 5)       # sábado → viernes
+    assert af.trasladar(date(2026, 12, 6)) == date(2026, 12, 7)       # domingo → lunes
+    _expediente(conn, "Cuenca")
+    loja = cronologia.abrir_expediente(conn, ruc="1190000000001", razon_social="LOJANA S.A.", impuesto="IVA", ejercicio=2025,
+                                       administracion="SRI", orden_numero="ORD-9", orden_emision=date(2026, 3, 2),
+                                       orden_notificacion=date(2026, 3, 2), usuario="xt")
+    cronologia.fijar_canton(conn, loja, "Loja", "xt")
+    r = af.actualizar(conn, "xt", hoy=date(2026, 11, 27), consultar_internet=False)
+    assert r["cantones"] == ["CUENCA", "LOJA"]
+    assert [(n["fecha"], n["ambito"]) for n in r["nuevas"]] == [(date(2027, 4, 12), "CUENCA")]   # 2026 ya estaba
+    assert "LOJA" in r["avisos"][0]
+    assert af.actualizar(conn, "xt", hoy=date(2026, 11, 27), consultar_internet=False)["nuevas"] == []   # no repite
+    pid = conn.execute("select id from feriado_propuesto").fetchone()[0]
+    af.resolver(conn, pid, True, "xt")
+    assert date(2027, 4, 12) in cronologia.feriados(conn, "CUENCA")

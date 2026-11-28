@@ -385,6 +385,30 @@ def agregar_feriado(f: Feriado, conn=Depends(conexion)):
     return {"plazos_recalculados": len(cambios)}
 
 
+@app.post("/api/feriados/actualizar")
+def actualizar_feriados(conn=Depends(conexion)):
+    """Botón «Actualizar hoy»: propone los feriados que faltan para los cantones de las causas abiertas."""
+    from ..plazos import actualizar_feriados as af
+    with conn.transaction():
+        return af.actualizar(conn, USUARIO)
+
+
+@app.get("/api/feriados/propuestas")
+def propuestas_feriados(conn=Depends(conexion)):
+    claves = ("id", "fecha", "ambito", "descripcion", "origen", "fuente", "estado", "revisado_por")
+    return [dict(zip(claves, f)) for f in conn.execute(
+        f"select {', '.join(claves)} from feriado_propuesto order by estado = 'PROPUESTO' desc, fecha").fetchall()]
+
+
+@app.post("/api/feriados/propuestas/{propuesta_id}")
+def resolver_propuesta(propuesta_id: int, datos: dict, conn=Depends(conexion)):
+    from ..plazos import actualizar_feriados as af
+    try:
+        return {"plazos_recalculados": af.resolver(conn, propuesta_id, bool(datos.get("aceptar")), USUARIO)}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 @app.post("/api/expedientes/{expediente_id}/canton")
 def fijar_canton(expediente_id: int, datos: dict, conn=Depends(conexion)):
     from ..plazos.recalcular import recalcular
