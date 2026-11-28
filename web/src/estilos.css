@@ -252,3 +252,5 @@ a.boton { display: inline-flex; align-items: center; gap: 6px; text-decoration: 
 .menu .marca .logo em { font-style: normal; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--azul); margin-top: 2px; }
 .menu .marca .producto { display: block; text-align: center; font-family: "Century Gothic", "Questrial", Futura, sans-serif;
   font-size: 13px; font-weight: 700; color: var(--azul); letter-spacing: .08em; }
+.menu .marca .logo { gap: 10px; }
+.menu .marca .logo .producto { text-align: left; font-size: 20px; line-height: 1.05; letter-spacing: .02em; }

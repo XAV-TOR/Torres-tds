@@ -47,10 +47,9 @@ export default function App() {
         <button className="marca" onClick={() => setPantalla({ tipo: "panel" })}>
           <small>Defensa tributaria</small>
           <span className="logo">
-            <img src="/brand/balanza.png" alt="" />
-            <span><b>TORRES</b><i>Business &amp; Law Firm</i><em>Consultoría estratégica</em></span>
+            <img src="/brand/balanza.png" alt="Torres Business & Law Firm" />
+            <span className="producto">Tax Defense<br />Suite</span>
           </span>
-          <span className="producto">Tax Defense Suite</span>
         </button>
         <button className="nuevo" onClick={() => setPantalla({ tipo: "nuevo" })}><FolderPlus />Abrir expediente</button>
 
