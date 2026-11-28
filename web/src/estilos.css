@@ -104,3 +104,28 @@ h3.codigo { display: inline-block; margin: 6px 0 8px; }
 .estado.parcial, select.estado.parcial { background: #fbeedd; color: var(--naranja); }
 .estado.entregado, select.estado.entregado { background: #dff1e6; color: var(--verde); }
 .estado.no_disponible, select.estado.no_disponible { background: #f9e5e3; color: var(--rojo); }
+
+/* Panel y patrocinados */
+.sub { color: var(--gris); margin: -10px 0 18px; }
+.kpi.rojo { border-left-color: var(--rojo); } .kpi.rojo b { color: var(--rojo); }
+.kpi.ambar { border-left-color: var(--naranja); } .kpi.ambar b { color: var(--naranja); }
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.tarjeta.caso { text-align: left; cursor: pointer; font: inherit; display: flex; flex-direction: column; gap: 4px; }
+.tarjeta.caso:hover { border-color: var(--azul); }
+.tarjeta.caso small { color: var(--gris); }
+.alertas { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.alerta { display: grid; grid-template-columns: 110px 1fr auto; gap: 12px; align-items: center; background: #fff;
+  border: 1px solid var(--linea); border-left: 4px solid var(--gris); border-radius: 8px; padding: 9px 12px; cursor: pointer; }
+.alerta.rojo { border-left-color: var(--rojo); } .alerta.rojo .nivel { color: var(--rojo); }
+.alerta.ambar { border-left-color: var(--naranja); } .alerta.ambar .nivel { color: var(--naranja); }
+.alerta .nivel { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--gris); }
+.alerta .cuando { color: var(--gris); font-size: 13px; white-space: nowrap; }
+.estado.pagado, .estado.ganado { background: #dff1e6; color: var(--verde); }
+.estado.abierto { background: #e3ecf6; color: var(--azul); }
+.precedente { margin-bottom: 12px; }
+.precedente .cabecera { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.precedente .cabecera .estado { margin-left: auto; }
+.etiqueta { display: inline-block; background: #eef2f7; color: var(--azul); border-radius: 10px; padding: 2px 9px;
+  font-size: 12px; margin: 0 6px 6px 0; }
+tr.marcada td { background: #e3ecf6; }
+.migas { background: none; border: 0; color: var(--azul); cursor: pointer; padding: 0; font: inherit; margin-bottom: 8px; }

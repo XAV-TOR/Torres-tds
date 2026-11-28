@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
-import { enviar, Expediente, pedir } from "./api";
+import { enviar, Expediente, Patrocinado as TipoPatrocinado, pedir } from "./api";
 import Bitacora from "./vistas/Bitacora";
 import ControlFolios from "./vistas/ControlFolios";
 import Cronologia from "./vistas/Cronologia";
 import Glosas from "./vistas/Glosas";
+import Panel from "./vistas/Panel";
+import Patrocinado from "./vistas/Patrocinado";
+import Precedentes from "./vistas/Precedentes";
 import Requerimientos from "./vistas/Requerimientos";
 import ResumenExpediente from "./vistas/Resumen";
 
@@ -12,19 +15,27 @@ const VISTAS = [
   ["glosas", "Glosas"], ["documentos", "Documentos"], ["bitacora", "Bitácora"],
 ] as const;
 
+type Pantalla = { tipo: "panel" } | { tipo: "patrocinado"; id: number } | { tipo: "expediente"; id: number }
+  | { tipo: "precedentes" } | { tipo: "folios" } | { tipo: "nuevo" };
+
 export default function App() {
   const [expedientes, setExpedientes] = useState<Expediente[]>([]);
-  const [actual, setActual] = useState<number | null>(null);
+  const [patrocinados, setPatrocinados] = useState<TipoPatrocinado[]>([]);
+  const [pantalla, setPantalla] = useState<Pantalla>({ tipo: "panel" });
   const [vista, setVista] = useState<string>("resumen");
-  const [nuevo, setNuevo] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const cargar = (elegir?: number) => pedir<Expediente[]>("/api/expedientes")
-    .then((lista) => { setExpedientes(lista); setActual(elegir ?? actual ?? lista[0]?.id ?? null); })
-    .catch((e) => setError(e.message));
+  const cargar = () => Promise.all([
+    pedir<Expediente[]>("/api/expedientes").then(setExpedientes),
+    pedir<TipoPatrocinado[]>("/api/patrocinados").then(setPatrocinados),
+  ]).catch((e) => setError(e.message));
   useEffect(() => { cargar(); }, []);
 
-  const expediente = expedientes.find((e) => e.id === actual);
+  const abrirExpediente = (id: number) => { setPantalla({ tipo: "expediente", id }); setVista("resumen"); };
+  const expediente = pantalla.tipo === "expediente" ? expedientes.find((e) => e.id === pantalla.id) : undefined;
+  const dueno = expediente && patrocinados.find((p) => p.ruc === expediente.ruc);
+  const activo = (t: string, id?: number) =>
+    pantalla.tipo === t && (id === undefined || ("id" in pantalla && pantalla.id === id)) ? "activo" : "";
 
   return (
     <div className="app">
@@ -33,22 +44,35 @@ export default function App() {
           <img src="/balanza-blanca.png" alt="" />
           <div><strong>Torres TDS</strong><span>Tax Defense Suite</span></div>
         </div>
-        <button className="nuevo" onClick={() => setNuevo(true)}>+ Abrir expediente</button>
-        <h3>Expedientes</h3>
-        {expedientes.map((e) => (
-          <button key={e.id} className={e.id === actual && !nuevo ? "activo" : ""}
-            onClick={() => { setActual(e.id); setNuevo(false); setVista("resumen"); }}>
-            {e.razon_social}<small>{e.impuesto} {e.ejercicio} · {e.estado}</small>
+        <button className="nuevo" onClick={() => setPantalla({ tipo: "nuevo" })}>+ Abrir expediente</button>
+        <button className={activo("panel")} onClick={() => setPantalla({ tipo: "panel" })}>Panel de la firma</button>
+        <h3>Patrocinados</h3>
+        {patrocinados.map((p) => (
+          <button key={p.id} className={activo("patrocinado", p.id) || (dueno?.id === p.id ? "activo" : "")}
+            onClick={() => setPantalla({ tipo: "patrocinado", id: p.id })}>
+            {p.razon_social}
+            <small>{p.expedientes} expedientes{p.rojas + p.ambar > 0 ? ` · ${p.rojas + p.ambar} alertas` : ""}</small>
           </button>
         ))}
+        <h3>Conocimiento</h3>
+        <button className={activo("precedentes")} onClick={() => setPantalla({ tipo: "precedentes" })}>Precedentes</button>
+        <button className={activo("folios")} onClick={() => setPantalla({ tipo: "folios" })}>Control de folios</button>
       </aside>
 
       <main>
         {error && <p className="aviso">{error}</p>}
-        {nuevo && <NuevoExpediente cancelar={() => setNuevo(false)} listo={(id) => { setNuevo(false); setVista("cronologia"); cargar(id); }} />}
-        {!nuevo && expediente && (
+        {pantalla.tipo === "panel" && <Panel abrirPatrocinado={(id) => setPantalla({ tipo: "patrocinado", id })}
+          abrirExpediente={abrirExpediente} />}
+        {pantalla.tipo === "patrocinado" && <Patrocinado id={pantalla.id} abrirExpediente={abrirExpediente} />}
+        {pantalla.tipo === "precedentes" && <Precedentes />}
+        {pantalla.tipo === "folios" && <ControlFolios />}
+        {pantalla.tipo === "nuevo" && <NuevoExpediente cancelar={() => setPantalla({ tipo: "panel" })}
+          listo={(id) => { cargar().then(() => { setPantalla({ tipo: "expediente", id }); setVista("cronologia"); }); }} />}
+        {expediente && (
           <>
-            <h1>{expediente.razon_social} — {expediente.impuesto} {expediente.ejercicio}</h1>
+            {dueno && <button className="migas" onClick={() => setPantalla({ tipo: "patrocinado", id: dueno.id })}>
+              ← {dueno.razon_social}</button>}
+            <h1>{expediente.impuesto} {expediente.ejercicio}</h1>
             <nav className="pestanas">
               {VISTAS.map(([k, n]) => <button key={k} className={vista === k ? "activa" : ""} onClick={() => setVista(k)}>{n}</button>)}
             </nav>

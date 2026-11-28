@@ -21,7 +21,8 @@ pytestmark = pytest.mark.skipif(not URL, reason="defina TORRES_TDS_DB_PRUEBAS pa
 def test_migraciones_idempotentes(conn):
     assert migrar(conn, salida=io.StringIO()) == ["001_nucleo.sql", "002_cronologia_requerimientos.sql", "003_nombre_requerimiento.sql",
                                                     "004_feriados_2023_2025.sql", "005_glosa_sin_borrador.sql",
-                                                    "006_etapa_judicial.sql"]
+                                                    "006_etapa_judicial.sql",
+                                                    "007_patrocinados_precedentes.sql"]
     assert migrar(conn, salida=io.StringIO()) == []
     assert conn.execute("select count(*) from etapa").fetchone()[0] == 18
 

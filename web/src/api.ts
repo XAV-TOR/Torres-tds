@@ -23,3 +23,16 @@ export const fecha = (v: string | null | undefined) =>
 export type Expediente = {
   id: number; ruc: string; razon_social: string; impuesto: string; ejercicio: number; via_procesal: string; estado: string;
 };
+
+export type Alerta = {
+  cliente_id: number; razon_social: string; expediente_id: number | null; caso: string; tipo: string;
+  nivel: "ROJO" | "AMBAR" | "INFO"; mensaje: string; fecha: string | null; dias_habiles: number | null;
+};
+
+export type Patrocinado = {
+  id: number; ruc: string; razon_social: string; expedientes: number; abiertos: number; rojas: number; ambar: number;
+};
+
+export const TIPO_ALERTA: Record<string, string> = {
+  PLAZO: "Plazo", ITEMS: "Requerimiento", PENDIENTE: "Pendiente", CADUCIDAD: "Caducidad", DECLARACION: "Declaración",
+};

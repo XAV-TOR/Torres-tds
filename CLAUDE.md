@@ -16,6 +16,11 @@ Producto hermano de Torres BMS (`XAV-TOR/torres-erp`): mismas convenciones, mism
 - Idioma del dominio: español, con los nombres que usa el abogado tributario ecuatoriano (glosa, acta borrador,
   reparos, reclamo, casilla, cuadro, folio).
 
+- La empresa es la unidad de la relación: en pantalla se llama «Patrocinado» y sus expedientes cuelgan de ella;
+  en la base sigue siendo `cliente`, la misma ficha que usará Torres BMS.
+- Precedentes: el texto se toma de la fuente oficial (SATJE, Registro Oficial) y la ficha es propia. La Corte Dice
+  Tributaria se usa solo como buscador con la cuenta de Xavier: sus términos prohíben la extracción masiva.
+
 ## Reglas que no se negocian
 
 1. La glosa es un solo registro con un valor por etapa (`glosa_valor`); nunca se copia de un acta a otra.

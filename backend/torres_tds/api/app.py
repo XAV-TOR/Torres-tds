@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from ..documentos import folios
 from ..glosas import resumen as glosas_resumen
 from ..plazos import calendario
+from ..patrocinados import panel, precedentes
 from ..procesos import cronologia, importar
 from .db import conexion
 
@@ -238,6 +239,59 @@ def importar_expediente(datos: dict, conn=Depends(conexion)):
         return importar.importar(conn, datos, USUARIO)
     except (ValueError, KeyError) as e:
         raise HTTPException(400, f"no se pudo importar: {e}")
+
+
+# --- Patrocinados: la empresa arriba, sus expedientes adentro ------------------------------------------------------
+@app.get("/api/patrocinados")
+def lista_patrocinados(conn=Depends(conexion)):
+    return panel.patrocinados(conn)
+
+
+@app.get("/api/patrocinados/{cliente_id}")
+def ficha_patrocinado(cliente_id: int, conn=Depends(conexion)):
+    f = panel.ficha(conn, cliente_id)
+    if f is None:
+        raise HTTPException(404, "patrocinado no encontrado")
+    return f
+
+
+@app.get("/api/alertas")
+def alertas(conn=Depends(conexion)):
+    return panel.alertas(conn)
+
+
+@app.get("/api/conflictos")
+def conflictos(nombre: str, conn=Depends(conexion)):
+    """Control de conflicto de intereses: ¿es contraparte de algún patrocinado?"""
+    return panel.conflictos(conn, nombre)
+
+
+@app.post("/api/patrocinados/importar")
+def importar_ficha(datos: dict, conn=Depends(conexion)):
+    try:
+        return panel.importar_ficha(conn, datos, USUARIO)
+    except (ValueError, KeyError) as e:
+        raise HTTPException(400, f"no se pudo importar: {e}")
+
+
+# --- Precedentes ----------------------------------------------------------------------------------------------------
+@app.get("/api/precedentes")
+def lista_precedentes(causal: str | None = None, conn=Depends(conexion)):
+    return {"precedentes": precedentes.listar(conn, causal), "por_causal": precedentes.por_causal(conn)}
+
+
+@app.post("/api/precedentes/importar")
+def importar_precedentes(datos: dict, conn=Depends(conexion)):
+    try:
+        return {"nuevos": precedentes.importar(conn, datos["precedentes"], USUARIO)}
+    except (ValueError, KeyError) as e:
+        raise HTTPException(400, f"no se pudo importar: {e}")
+
+
+@app.post("/api/precedentes/{precedente_id}/verificar")
+def verificar_precedente(precedente_id: int, conn=Depends(conexion)):
+    precedentes.verificar(conn, precedente_id, USUARIO)
+    return {"ok": True}
 
 
 def _texto_rangos(rangos: list[tuple[int, int]]) -> str | None:
