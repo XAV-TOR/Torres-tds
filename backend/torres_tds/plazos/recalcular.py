@@ -9,19 +9,21 @@ from __future__ import annotations
 import psycopg
 
 from ..api.db import dsn
-from ..procesos.cronologia import bitacora, feriados
+from ..procesos.cronologia import Calendarios, bitacora
 from .calendario import vencimiento
 
 USUARIO = "sistema (calendario de feriados)"
 
 
 def recalcular(conn) -> list[tuple[int, object, object]]:
-    libres = feriados(conn)
+    libres = Calendarios(conn)
     cambios = []
-    for pid, inicio, dias, actual in conn.execute(
-            "select id, inicio, dias_habiles, vencimiento from plazo where inicio is not null and dias_habiles is not null"
+    for pid, inicio, dias, actual, canton in conn.execute(
+            "select p.id, p.inicio, p.dias_habiles, p.vencimiento, coalesce(p.canton, e.canton) from plazo p "
+            "join acto a on a.id = p.acto_id join expediente e on e.id = a.expediente_id "
+            "where p.inicio is not null and p.dias_habiles is not null"
     ).fetchall():
-        nuevo = vencimiento(inicio, dias, libres)
+        nuevo = vencimiento(inicio, dias, libres(canton))
         if nuevo != actual:
             conn.execute("update plazo set vencimiento = %s where id = %s", (nuevo, pid))
             bitacora(conn, "plazo", pid, "vencimiento", actual, nuevo, USUARIO)

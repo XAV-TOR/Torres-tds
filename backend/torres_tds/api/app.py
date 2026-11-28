@@ -40,9 +40,9 @@ def salud(conn=Depends(conexion)):
 @app.get("/api/expedientes")
 def expedientes(conn=Depends(conexion)):
     filas = conn.execute(
-        """select e.id, c.ruc, c.razon_social, e.impuesto, e.ejercicio, e.via_procesal, e.estado
+        """select e.id, c.ruc, c.razon_social, e.impuesto, e.ejercicio, e.via_procesal, e.estado, e.canton
            from expediente e join cliente c on c.id = e.cliente_id order by e.id desc""").fetchall()
-    claves = ("id", "ruc", "razon_social", "impuesto", "ejercicio", "via_procesal", "estado")
+    claves = ("id", "ruc", "razon_social", "impuesto", "ejercicio", "via_procesal", "estado", "canton")
     return [dict(zip(claves, f)) for f in filas]
 
 
@@ -225,10 +225,10 @@ def ver_bitacora(expediente_id: int, conn=Depends(conexion)):
 
 
 @app.get("/api/plazos/calcular")
-def calcular_plazo(notificacion: date, dias: int, conn=Depends(conexion)):
-    """Calculadora: vencimiento de un plazo en días hábiles desde una notificación."""
+def calcular_plazo(notificacion: date, dias: int, canton: str | None = None, conn=Depends(conexion)):
+    """Calculadora: vencimiento de un plazo en días hábiles desde una notificación (con los feriados del cantón)."""
     try:
-        return {"vencimiento": calendario.vencimiento(notificacion, dias, cronologia.feriados(conn))}
+        return {"vencimiento": calendario.vencimiento(notificacion, dias, cronologia.feriados(conn, canton))}
     except ValueError as e:
         _valor(e)
 
@@ -354,6 +354,45 @@ class Contraste(BaseModel):
 def contrastar_precedente(precedente_id: int, c: Contraste, conn=Depends(conexion)):
     pendientes.contrastar(conn, precedente_id, c.fuente, c.campo, c.valor_externo, USUARIO, c.nota)
     return {"ok": True}
+
+
+# --- Feriados por cantón -------------------------------------------------------------------------------------------
+@app.get("/api/feriados")
+def listar_feriados(anio: int | None = None, conn=Depends(conexion)):
+    filtro, args = ("where extract(year from fecha) = %s", (anio,)) if anio else ("", ())
+    filas = conn.execute(f"select fecha, ambito, descripcion from feriado {filtro} order by fecha, ambito", args).fetchall()
+    criterio = conn.execute("select valor, descripcion, validado_por, validado_en from criterio "
+                            "where codigo = 'FERIADOS_LOCALES_SUSPENDEN_PLAZOS'").fetchone()
+    return {"feriados": [dict(zip(("fecha", "ambito", "descripcion"), f)) for f in filas],
+            "criterio_locales": dict(zip(("valor", "descripcion", "validado_por", "validado_en"), criterio)) if criterio else None}
+
+
+class Feriado(BaseModel):
+    fecha: date
+    ambito: str = "NACIONAL"
+    descripcion: str
+
+
+@app.post("/api/feriados")
+def agregar_feriado(f: Feriado, conn=Depends(conexion)):
+    """Agrega un feriado (nacional o de un cantón) y recalcula los plazos afectados, con bitácora."""
+    from ..plazos.recalcular import recalcular
+    with conn.transaction():
+        conn.execute("insert into feriado (fecha, ambito, descripcion) values (%s, %s, %s) on conflict do nothing",
+                     (f.fecha, f.ambito.strip().upper(), f.descripcion))
+        cronologia.bitacora(conn, "feriado", 0, f.ambito.upper(), None, f"{f.fecha} {f.descripcion}", USUARIO)
+        cambios = recalcular(conn)
+    return {"plazos_recalculados": len(cambios)}
+
+
+@app.post("/api/expedientes/{expediente_id}/canton")
+def fijar_canton(expediente_id: int, datos: dict, conn=Depends(conexion)):
+    from ..plazos.recalcular import recalcular
+    _expediente(conn, expediente_id)
+    with conn.transaction():
+        cronologia.fijar_canton(conn, expediente_id, datos.get("canton"), USUARIO)
+        cambios = recalcular(conn)
+    return {"plazos_recalculados": len(cambios)}
 
 
 def _texto_rangos(rangos: list[tuple[int, int]]) -> str | None:

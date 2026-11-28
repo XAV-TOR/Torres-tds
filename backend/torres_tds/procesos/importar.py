@@ -42,6 +42,8 @@ def importar(conn, datos: dict, usuario: str) -> dict:
             auditor_alterno=e.get("auditor_alterno"), contador_ejercicio=e.get("contador_ejercicio"),
             contador_actual=e.get("contador_actual"), usuario=usuario)
         cliente = conn.execute("select cliente_id from expediente where id = %s", (expediente,)).fetchone()[0]
+        if e.get("canton"):          # antes de los actos: sus plazos se cuentan con los feriados de ese cantón
+            cronologia.fijar_canton(conn, expediente, e["canton"], usuario)
 
         for r in datos.get("representantes", []):
             ya = conn.execute("select 1 from representante where cliente_id = %s and nombre = %s and desde is not distinct from %s",

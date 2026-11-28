@@ -13,8 +13,53 @@ from ..plazos import calendario
 ESTADOS_ITEM = ("POR_VERIFICAR", "PENDIENTE", "PARCIAL", "ENTREGADO", "NO_DISPONIBLE")
 
 
-def feriados(conn) -> set[date]:
+def feriados(conn, canton: str | None = None) -> set[date]:
+    """Días no hábiles: los feriados nacionales y, si el criterio vigente lo dice, los del cantón indicado."""
+    if canton:
+        locales = conn.execute("select valor from criterio where codigo = 'FERIADOS_LOCALES_SUSPENDEN_PLAZOS'").fetchone()
+        if locales and locales[0]:
+            return {f for (f,) in conn.execute("select fecha from feriado where ambito in ('NACIONAL', %s)",
+                                               (canton.upper(),)).fetchall()}
     return {f for (f,) in conn.execute("select fecha from feriado where ambito = 'NACIONAL'").fetchall()}
+
+
+def canton_expediente(conn, expediente_id: int) -> str | None:
+    fila = conn.execute("select canton from expediente where id = %s", (expediente_id,)).fetchone()
+    return fila[0] if fila else None
+
+
+def canton_acto(conn, acto_id: int) -> str | None:
+    fila = conn.execute("select e.canton from acto a join expediente e on e.id = a.expediente_id where a.id = %s",
+                        (acto_id,)).fetchone()
+    return fila[0] if fila else None
+
+
+def canton_plazo(conn, plazo_id: int) -> str | None:
+    fila = conn.execute("select coalesce(p.canton, e.canton) from plazo p join acto a on a.id = p.acto_id "
+                        "join expediente e on e.id = a.expediente_id where p.id = %s", (plazo_id,)).fetchone()
+    return fila[0] if fila else None
+
+
+def fijar_canton(conn, expediente_id: int, canton: str | None, usuario: str) -> None:
+    """Cantón de la autoridad o tribunal del expediente; sus plazos se recalculan con los feriados de ese cantón."""
+    canton = canton.strip().upper() if canton else None
+    anterior = canton_expediente(conn, expediente_id)
+    if anterior != canton:
+        conn.execute("update expediente set canton = %s where id = %s", (canton, expediente_id))
+        bitacora(conn, "expediente", expediente_id, "canton", anterior, canton, usuario)
+
+
+class Calendarios:
+    """Cache de feriados por cantón para no consultar la base en cada plazo."""
+
+    def __init__(self, conn):
+        self.conn, self._cache = conn, {}
+
+    def __call__(self, canton: str | None) -> set[date]:
+        clave = (canton or "").upper()
+        if clave not in self._cache:
+            self._cache[clave] = feriados(self.conn, canton)
+        return self._cache[clave]
 
 
 def bitacora(conn, tabla: str, registro_id: int, campo: str | None, anterior, nuevo, usuario: str) -> None:
@@ -86,7 +131,7 @@ def registrar_acto(conn, *, expediente_id: int, etapa: str, numero: str | None, 
             control = calendario.controlar_ampliacion(original[0], plazo_dias, None, original[1])
             if not control.procede:
                 raise ValueError(f"ampliación improcedente: {control.motivo}")
-        venc = calendario.vencimiento(fecha_notificacion, plazo_dias, feriados(conn))
+        venc = calendario.vencimiento(fecha_notificacion, plazo_dias, feriados(conn, canton_expediente(conn, expediente_id)))
         pid = conn.execute(
             """insert into plazo (acto_id, tipo, dias_habiles, inicio, vencimiento, responsable, ampliacion_de, fuente)
                values (%s, %s, %s, %s, %s, %s, %s, %s) returning id""",
@@ -110,7 +155,7 @@ def completar_acto(conn, acto_id: int, *, usuario: str, fecha_notificacion: date
         actual, cambio = fecha_notificacion, True
     if plazo_dias and actual and not conn.execute("select 1 from plazo where acto_id = %s", (acto_id,)).fetchone():
         etapa = conn.execute("select etapa from acto where id = %s", (acto_id,)).fetchone()[0]
-        venc = calendario.vencimiento(actual, plazo_dias, feriados(conn))
+        venc = calendario.vencimiento(actual, plazo_dias, feriados(conn, canton_acto(conn, acto_id)))
         pid = conn.execute(
             "insert into plazo (acto_id, tipo, dias_habiles, inicio, vencimiento, fuente) values (%s, %s, %s, %s, %s, %s) "
             "returning id", (acto_id, etapa.lower(), plazo_dias, actual, venc, plazo_fuente)).fetchone()[0]
@@ -159,7 +204,7 @@ def actualizar_item(conn, item_id: int, cambios: dict, usuario: str) -> None:
 
 def cronologia(conn, expediente_id: int, hoy: date | None = None) -> list[dict]:
     hoy = hoy or date.today()
-    libres = feriados(conn)
+    libres = Calendarios(conn)
     filas = conn.execute(
         """select acto_id, etapa, tipo, numero, asunto, origen, tramite, firmado_por, fecha_emision, fecha_notificacion,
                   responde_a, plazo_id, dias_habiles, vencimiento, cumplido_en, ampliacion_de, estado_plazo
@@ -171,7 +216,8 @@ def cronologia(conn, expediente_id: int, hoy: date | None = None) -> list[dict]:
     for f in filas:
         d = dict(zip(claves, f))
         if d["vencimiento"] and d["estado_plazo"] == "EN_CURSO":
-            d["dias_restantes"] = calendario.dias_habiles_restantes(hoy, d["vencimiento"], libres)
+            d["dias_restantes"] = calendario.dias_habiles_restantes(hoy, d["vencimiento"],
+                                                                    libres(canton_plazo(conn, d["plazo_id"])))
         salida.append(d)
     return salida
 

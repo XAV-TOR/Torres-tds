@@ -21,7 +21,7 @@ export const fecha = (v: string | null | undefined) =>
   v ? new Date(`${v.slice(0, 10)}T12:00:00`).toLocaleDateString("es-EC", { day: "2-digit", month: "short", year: "numeric" }) : "—";
 
 export type Expediente = {
-  id: number; ruc: string; razon_social: string; impuesto: string; ejercicio: number; via_procesal: string; estado: string;
+  id: number; ruc: string; razon_social: string; impuesto: string; ejercicio: number; via_procesal: string; estado: string; canton: string | null;
 };
 
 export type Alerta = {

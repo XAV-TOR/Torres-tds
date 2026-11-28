@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import date
 
 from ..plazos.calendario import dias_habiles_restantes
-from ..procesos.cronologia import bitacora, cliente_por_ruc, feriados
+from ..procesos.cronologia import Calendarios, bitacora, cliente_por_ruc
 
 ROJO, AMBAR, INFO = "ROJO", "AMBAR", "INFO"
 CERRADOS = ("PAGADO", "GANADO", "CERRADO", "ARCHIVADO")
@@ -54,13 +54,13 @@ def caducidades(conn, cliente_id: int, hoy: date) -> list[dict]:
 
 def alertas(conn, hoy: date | None = None, cliente_id: int | None = None) -> list[dict]:
     hoy = hoy or date.today()
-    libres = feriados(conn)
+    libres = Calendarios(conn)
     filtro, args = ("and c.id = %s", (cliente_id,)) if cliente_id else ("", ())
     salida: list[dict] = []
 
-    for cid, razon, eid, ejercicio, impuesto, etapa, numero, venc in conn.execute(
+    for cid, razon, eid, ejercicio, impuesto, etapa, numero, venc, canton in conn.execute(
             f"""select c.id, c.razon_social, e.id, e.ejercicio, e.impuesto, a.etapa, coalesce(a.numero, a.tramite),
-                       p.vencimiento
+                       p.vencimiento, coalesce(p.canton, e.canton)
                 from plazo p join acto a on a.id = p.acto_id join expediente e on e.id = a.expediente_id
                 join cliente c on c.id = e.cliente_id
                 where p.cumplido_en is null and e.estado not in {CERRADOS} {filtro}
@@ -68,7 +68,7 @@ def alertas(conn, hoy: date | None = None, cliente_id: int | None = None) -> lis
         if venc < hoy:
             nivel, texto, dias = ROJO, f"Plazo vencido el {venc:%d-%m-%Y} sin registrar cumplimiento", None
         else:
-            dias = dias_habiles_restantes(hoy, venc, libres)
+            dias = dias_habiles_restantes(hoy, venc, libres(canton))
             nivel = ROJO if dias <= 3 else AMBAR if dias <= 10 else INFO
             texto = f"Vence el {venc:%d-%m-%Y}: quedan {dias} días hábiles"
         salida.append(_alerta(cid, razon, eid, f"{impuesto} {ejercicio}", "PLAZO", nivel,

@@ -76,6 +76,14 @@ export default function App() {
             {dueno && <button className="migas" onClick={() => setPantalla({ tipo: "patrocinado", id: dueno.id })}>
               ← {dueno.razon_social}</button>}
             <h1>{expediente.impuesto} {expediente.ejercicio}</h1>
+            <p className="sub">Cantón de la autoridad o tribunal (sus feriados locales cuentan en los plazos):{" "}
+              <select value={expediente.canton ?? ""} onChange={async (e) => {
+                await enviar(`/api/expedientes/${expediente.id}/canton`, "POST", { canton: e.target.value || null });
+                cargar();
+              }}>
+                <option value="">— solo feriados nacionales —</option>
+                {["CUENCA", "GUAYAQUIL", "QUITO"].map((c) => <option key={c} value={c}>{c[0] + c.slice(1).toLowerCase()}</option>)}
+              </select></p>
             <nav className="pestanas">
               {VISTAS.map(([k, n]) => <button key={k} className={vista === k ? "activa" : ""} onClick={() => setVista(k)}>{n}</button>)}
             </nav>
