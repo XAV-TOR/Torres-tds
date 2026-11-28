@@ -179,3 +179,22 @@ input:focus, select:focus, .formulario textarea:focus { outline: 3px solid rgba(
 .hallazgos .cabecera { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .hallazgos .cabecera .estado { margin-left: auto; }
 .hallazgos p { margin: 6px 0; }
+
+/* Menú lateral igual que Servicios Tributarios (AppSidebarShell): fondo claro, texto azul oscuro, grupo en
+ * mayúsculas pequeñas, azul Torres tenue al pasar el cursor y azul Torres sólido con texto blanco en lo abierto. */
+.menu { background: #f7f9fc; color: #1c2a3d; border-right: 1px solid var(--linea); padding: 16px 10px; }
+.marca { padding: 0 6px 14px; margin-bottom: 10px; border-bottom: 1px solid var(--linea); }
+.marca strong { color: var(--azul); }
+.marca span { color: #1c2a3d; opacity: .7; }
+.menu h3 { font-family: Calibri, "Segoe UI", Arial, sans-serif; font-size: 12px; font-weight: 600; color: #1c2a3d;
+  opacity: .7; letter-spacing: .08em; margin: 18px 8px 6px; }
+.menu button { color: #1c2a3d; font-size: 14px; padding: 7px 10px; border-radius: 6px; margin-bottom: 1px; }
+.menu button small { color: #1c2a3d; opacity: .65; }
+.menu button:hover { background: rgba(0, 73, 135, .10); color: var(--azul); }
+.menu button.activo, .menu button.activo:hover { background: var(--azul); color: #fff; font-weight: 600; }
+.menu button.activo small { color: #fff; opacity: .85; }
+.menu .nuevo { background: #fff; color: var(--azul); border: 1px solid var(--linea); box-shadow: var(--sombra);
+  text-align: center; font-weight: 600; margin-bottom: 14px; }
+.menu .nuevo:hover { background: rgba(0, 73, 135, .10); }
+/* Pestañas del expediente con la misma forma de marcar lo abierto */
+.pestanas button:hover { color: var(--azul); }

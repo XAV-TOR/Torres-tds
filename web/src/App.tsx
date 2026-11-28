@@ -43,7 +43,7 @@ export default function App() {
     <div className="app">
       <aside className="menu">
         <div className="marca">
-          <img src="/balanza-blanca.png" alt="" />
+          <img src="/balanza-azul.png" alt="" />
           <div><strong>Torres TDS</strong><span>Tax Defense Suite</span></div>
         </div>
         <button className="nuevo" onClick={() => setPantalla({ tipo: "nuevo" })}>+ Abrir expediente</button>
