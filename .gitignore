@@ -9,4 +9,4 @@ node_modules/
 dist/
 
 # Jurisprudencia descargada de fuentes oficiales (se guarda en la base, no en Git)
-jurisprudencia/
+/jurisprudencia/
