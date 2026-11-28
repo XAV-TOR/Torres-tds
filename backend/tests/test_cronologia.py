@@ -110,3 +110,21 @@ def test_nuevo_feriado_recalcula_el_plazo_y_queda_en_bitacora(conn):
     assert recalcular(conn)[0] == (plazo[0], date(2026, 9, 21), date(2026, 9, 22))
     assert conn.execute("select valor_anterior, valor_nuevo from registro_cambio where tabla = 'plazo' and "
                         "registro_id = %s order by id desc limit 1", (plazo[0],)).fetchone() == ("2026-09-21", "2026-09-22")
+
+
+def test_reimportar_completa_notificacion_y_plazo_sin_sobrescribir(conn):
+    migrar(conn, salida=io.StringIO())
+    caso = {**CASO, "actos": [{"clave": "final", "etapa": "ACTA_FINAL", "numero": "AF-1", "emision": "2023-09-22"}]}
+    exp = importar(conn, caso, "prueba")["expediente_id"]
+    caso["actos"] = [{"clave": "final", "etapa": "ACTA_FINAL", "numero": "AF-1", "emision": "2023-09-22",
+                      "notificacion": "2023-09-22", "plazo_dias": 60, "plazo_fuente": "art. 306 COGEP"},
+                     {"clave": "dem", "etapa": "DEMANDA", "origen": "CONTRIBUYENTE", "numero": "JUICIO-1",
+                      "fecha": "2023-12-18", "cumple_plazo_de": "final"},
+                     {"clave": "aud", "etapa": "AUDIENCIA", "origen": "TRIBUNAL", "numero": "JUICIO-1 · juicio",
+                      "fecha": "2025-03-31"}]
+    assert importar(conn, caso, "prueba")["actos_nuevos"] == 2
+    filas = {f["etapa"]: f for f in cronologia.cronologia(conn, exp, hoy=date(2026, 11, 27))}
+    # 60 días hábiles desde el 22-sep-2023 con los feriados de 2023 (9-oct, 2 y 3-nov) vencen el 20-dic-2023
+    assert filas["ACTA_FINAL"]["vencimiento"] == date(2023, 12, 20)
+    assert filas["ACTA_FINAL"]["estado_plazo"] == "CUMPLIDO"
+    assert filas["AUDIENCIA"]["origen"] == "TRIBUNAL"

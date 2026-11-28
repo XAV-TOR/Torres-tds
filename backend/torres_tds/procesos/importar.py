@@ -62,6 +62,9 @@ def importar(conn, datos: dict, usuario: str) -> dict:
                 (expediente, a["etapa"], a.get("numero"), a.get("tramite"))).fetchone()
             if ya:
                 acto = ya[0]
+                cronologia.completar_acto(conn, acto, usuario=usuario, fecha_notificacion=_fecha(a.get("notificacion")),
+                                          plazo_dias=a.get("plazo_dias") if not a.get("amplia") else None,
+                                          plazo_fuente=a.get("plazo_fuente"))
             else:
                 fecha = _fecha(a.get("fecha") or a.get("emision"))
                 acto = cronologia.registrar_acto(

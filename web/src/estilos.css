@@ -85,6 +85,7 @@ td input, td select { width: 100%; min-width: 120px; }
 .linea li::before { content: ""; position: absolute; left: -9px; top: 4px; width: 13px; height: 13px; border-radius: 50%;
   background: var(--azul); border: 2px solid #fff; }
 .linea li.nuestro::before { background: var(--verde); }
+.linea li.tribunal::before { background: var(--gris, #76777A); }
 .linea .fecha { position: absolute; left: -118px; width: 100px; text-align: right; color: var(--gris); font-size: 13px; top: 2px; }
 .linea .cuerpo { background: #fff; border: 1px solid var(--linea); border-radius: 8px; padding: 10px 14px; }
 .linea small { color: var(--gris); display: block; margin-top: 3px; }

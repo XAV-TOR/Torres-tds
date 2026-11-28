@@ -96,6 +96,29 @@ def registrar_acto(conn, *, expediente_id: int, etapa: str, numero: str | None, 
     return acto
 
 
+def completar_acto(conn, acto_id: int, *, usuario: str, fecha_notificacion: date | None = None,
+                   plazo_dias: int | None = None, plazo_fuente: str | None = None) -> bool:
+    """Completa un acto ya registrado con datos que llegaron después (la fecha de notificación o su plazo).
+
+    Nunca sobrescribe: solo llena lo que estaba vacío, y cada dato nuevo queda en la bitácora.
+    """
+    cambio = False
+    actual = conn.execute("select fecha_notificacion from acto where id = %s", (acto_id,)).fetchone()[0]
+    if fecha_notificacion and actual is None:
+        conn.execute("update acto set fecha_notificacion = %s where id = %s", (fecha_notificacion, acto_id))
+        bitacora(conn, "acto", acto_id, "fecha_notificacion", None, fecha_notificacion, usuario)
+        actual, cambio = fecha_notificacion, True
+    if plazo_dias and actual and not conn.execute("select 1 from plazo where acto_id = %s", (acto_id,)).fetchone():
+        etapa = conn.execute("select etapa from acto where id = %s", (acto_id,)).fetchone()[0]
+        venc = calendario.vencimiento(actual, plazo_dias, feriados(conn))
+        pid = conn.execute(
+            "insert into plazo (acto_id, tipo, dias_habiles, inicio, vencimiento, fuente) values (%s, %s, %s, %s, %s, %s) "
+            "returning id", (acto_id, etapa.lower(), plazo_dias, actual, venc, plazo_fuente)).fetchone()[0]
+        bitacora(conn, "plazo", pid, "vencimiento", None, venc, usuario)
+        cambio = True
+    return cambio
+
+
 def cumplir_plazo(conn, plazo_id: int, fecha: date, usuario: str) -> None:
     anterior = conn.execute("select cumplido_en from plazo where id = %s", (plazo_id,)).fetchone()
     if anterior is None:

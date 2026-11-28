@@ -43,14 +43,14 @@ export default function Cronologia({ expediente }: { expediente: number }) {
       {abierto && <NuevoActo expediente={expediente} pasos={pasos} listo={() => { setAbierto(false); cargar(); }} />}
       <ol className="linea">
         {pasos.map((p) => (
-          <li key={p.acto_id} className={p.origen === "CONTRIBUYENTE" ? "nuestro" : "sri"}>
+          <li key={p.acto_id} className={p.origen === "CONTRIBUYENTE" ? "nuestro" : p.origen === "TRIBUNAL" ? "tribunal" : "sri"}>
             <div className="fecha">{fecha(p.fecha_notificacion ?? p.fecha_emision)}</div>
             <div className="cuerpo">
               <b>{p.tipo}</b> {p.numero && <span className="codigo">{p.numero}</span>}
               {p.tramite && <span className="codigo">Trámite {p.tramite}</span>}
               {p.asunto && <div>{p.asunto}</div>}
               <small>
-                {p.origen === "CONTRIBUYENTE" ? "Presentado por el contribuyente" : "Emitido por el SRI"}
+                {p.origen === "CONTRIBUYENTE" ? "Presentado por el contribuyente" : p.origen === "TRIBUNAL" ? "Emitido por el tribunal" : "Emitido por el SRI"}
                 {p.firmado_por && ` · firma ${p.firmado_por}`}
                 {p.responde_a && ` · responde a ${nombre(p.responde_a)}`}
               </small>
@@ -96,7 +96,7 @@ function NuevoActo({ expediente, pasos, listo }: { expediente: number; pasos: Pa
     <div className="tarjeta formulario">
       <label>Tipo<select value={f.etapa} onChange={cambia("etapa")}>{TIPOS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></label>
       <label>Origen<select value={f.origen} onChange={cambia("origen")}>
-        <option value="SRI">SRI</option><option value="CONTRIBUYENTE">Contribuyente</option></select></label>
+        <option value="SRI">SRI</option><option value="CONTRIBUYENTE">Contribuyente</option><option value="TRIBUNAL">Tribunal</option></select></label>
       <label>Número del acto<input value={f.numero ?? ""} onChange={cambia("numero")} placeholder="DZ6-..." /></label>
       <label>Trámite<input value={f.tramite ?? ""} onChange={cambia("tramite")} placeholder="1010120..." /></label>
       <label className="ancho">Asunto<input value={f.asunto ?? ""} onChange={cambia("asunto")} /></label>
