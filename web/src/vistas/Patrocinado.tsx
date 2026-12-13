@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FileText } from "lucide-react";
 import { Alerta, fecha, pedir, usd } from "../api";
 import Alertas from "./Alertas";
 
@@ -19,7 +20,8 @@ const ESTADO_CADUCIDAD: Record<string, string> = {
 };
 
 /** Ficha del patrocinado: la empresa arriba, sus expedientes como carpetas, y lo que hay que vigilar. */
-export default function Patrocinado({ id, abrirExpediente }: { id: number; abrirExpediente: (id: number) => void }) {
+export default function Patrocinado({ id, abrirExpediente, abrirReporte }:
+  { id: number; abrirExpediente: (id: number) => void; abrirReporte: () => void }) {
   const [f, setF] = useState<Ficha | null>(null);
   useEffect(() => { pedir<Ficha>(`/api/patrocinados/${id}`).then(setF); }, [id]);
   if (!f) return <p>Cargando…</p>;
@@ -27,7 +29,10 @@ export default function Patrocinado({ id, abrirExpediente }: { id: number; abrir
 
   return (
     <>
-      <h1>{f.razon_social}</h1>
+      <div className="encabezado">
+        <h1>{f.razon_social}</h1>
+        <button className="boton" onClick={abrirReporte}><FileText size={16} /> Reporte de una página</button>
+      </div>
       <p className="sub">RUC {f.ruc}{vigente && ` · Representante legal: ${vigente.nombre}`}</p>
 
       <section>

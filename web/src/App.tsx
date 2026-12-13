@@ -13,13 +13,15 @@ import PorConseguir from "./vistas/PorConseguir";
 import Feriados from "./vistas/Feriados";
 import Requerimientos from "./vistas/Requerimientos";
 import ResumenExpediente from "./vistas/Resumen";
+import Exposicion from "./vistas/Exposicion";
+import ReportePatrocinado from "./vistas/Reporte";
 
 const VISTAS = [
   ["resumen", "Resumen"], ["cronologia", "Cronología y plazos"], ["requerimientos", "Requerimientos"],
-  ["glosas", "Glosas"], ["documentos", "Documentos"], ["bitacora", "Bitácora"],
+  ["glosas", "Glosas"], ["exposicion", "Exposición NIC 37"], ["documentos", "Documentos"], ["bitacora", "Bitácora"],
 ] as const;
 
-type Pantalla = { tipo: "panel" } | { tipo: "patrocinado"; id: number } | { tipo: "expediente"; id: number }
+type Pantalla = { tipo: "panel" } | { tipo: "patrocinado"; id: number } | { tipo: "reporte"; id: number } | { tipo: "expediente"; id: number }
   | { tipo: "precedentes" } | { tipo: "conseguir" } | { tipo: "feriados" } | { tipo: "folios" } | { tipo: "nuevo" };
 
 export default function App() {
@@ -58,7 +60,7 @@ export default function App() {
 
         <h3>Patrocinados</h3>
         {patrocinados.map((p) => (
-          <button key={p.id} className={activo("patrocinado", p.id) || (dueno?.id === p.id ? "activo" : "")}
+          <button key={p.id} className={activo("patrocinado", p.id) || activo("reporte", p.id) || (dueno?.id === p.id ? "activo" : "")}
             onClick={() => setPantalla({ tipo: "patrocinado", id: p.id })}>
             <Building2 />
             <span className="texto">{p.razon_social}<small>{p.expedientes} expedientes</small></span>
@@ -79,7 +81,10 @@ export default function App() {
         {error && <p className="aviso">{error}</p>}
         {pantalla.tipo === "panel" && <Panel abrirPatrocinado={(id) => setPantalla({ tipo: "patrocinado", id })}
           abrirExpediente={abrirExpediente} />}
-        {pantalla.tipo === "patrocinado" && <Patrocinado id={pantalla.id} abrirExpediente={abrirExpediente} />}
+        {pantalla.tipo === "patrocinado" && <Patrocinado id={pantalla.id} abrirExpediente={abrirExpediente}
+          abrirReporte={() => setPantalla({ tipo: "reporte", id: pantalla.id })} />}
+        {pantalla.tipo === "reporte" && <ReportePatrocinado id={pantalla.id}
+          volver={() => setPantalla({ tipo: "patrocinado", id: pantalla.id })} />}
         {pantalla.tipo === "precedentes" && <Precedentes />}
         {pantalla.tipo === "conseguir" && <PorConseguir />}
         {pantalla.tipo === "feriados" && <Feriados />}
@@ -106,6 +111,7 @@ export default function App() {
             {vista === "cronologia" && <Cronologia expediente={expediente.id} />}
             {vista === "requerimientos" && <Requerimientos expediente={expediente.id} />}
             {vista === "glosas" && <Glosas expediente={expediente.id} />}
+            {vista === "exposicion" && <Exposicion expediente={expediente.id} />}
             {vista === "documentos" && <ControlFolios />}
             {vista === "bitacora" && <Bitacora expediente={expediente.id} />}
           </>

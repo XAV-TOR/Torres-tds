@@ -346,6 +346,38 @@ def precedentes_de_glosa(glosa_id: int, conn=Depends(conexion)):
         raise HTTPException(404, str(e))
 
 
+@app.get("/api/expedientes/{expediente_id}/exposicion")
+def exposicion_expediente(expediente_id: int, conn=Depends(conexion)):
+    """Exposición NIC 37: monto en juego por glosa, calificación sugerida por la jurisprudencia y la confirmada."""
+    from ..glosas import exposicion
+    _expediente(conn, expediente_id)
+    return exposicion.exposicion(conn, expediente_id)
+
+
+class Calificacion(BaseModel):
+    calificacion: str = Field(pattern="^(PROBABLE|POSIBLE|REMOTA)$")
+    fundamento: str | None = None
+
+
+@app.post("/api/glosas/{glosa_id}/calificacion")
+def calificar_glosa(glosa_id: int, datos: Calificacion, conn=Depends(conexion)):
+    from ..glosas import exposicion
+    try:
+        return {"id": exposicion.calificar(conn, glosa_id, datos.calificacion, datos.fundamento, USUARIO)}
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+
+
+@app.get("/api/patrocinados/{cliente_id}/reporte")
+def reporte_patrocinado(cliente_id: int, conn=Depends(conexion)):
+    """Reporte de una página: casos, montos, exposición NIC 37, plazos cercanos y caducidades abiertas."""
+    from ..patrocinados import reporte
+    r = reporte.reporte(conn, cliente_id)
+    if r is None:
+        raise HTTPException(404, "patrocinado no encontrado")
+    return r
+
+
 @app.post("/api/causas/{causa_id}")
 def actualizar_causa(causa_id: int, datos: dict, conn=Depends(conexion)):
     """Estado de la causa, tipo de acción, cuantía, objeto y actos impugnados; cada cambio va a la bitácora."""

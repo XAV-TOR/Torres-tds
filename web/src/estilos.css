@@ -261,3 +261,41 @@ a.boton { display: inline-flex; align-items: center; gap: 6px; text-decoration: 
 .menu .marca .logo .producto { font-size: 13px; letter-spacing: .03em; }
 .menu .marca .logo img { width: 46px; }
 .menu .marca .logo { gap: 9px; }
+
+/* Exposición NIC 37 */
+.tenue { color: var(--gris); }
+.bloque { display: block; margin-top: 3px; font-size: 12px; }
+.estado.nic.rojo, select.estado.nic.rojo { background: #f9e5e3; color: var(--rojo); }
+.estado.nic.ambar, select.estado.nic.ambar { background: #fbeedd; color: var(--naranja); }
+.estado.nic.verde, select.estado.nic.verde { background: #dff1e6; color: var(--verde); }
+select.estado.nic { border: 1px solid var(--linea); font: inherit; font-size: 13px; padding: 3px 8px; }
+.nota-expo { margin: 12px 0 16px; }
+.otras { margin-top: 14px; color: var(--gris); }
+.otras ul { font-size: 13px; }
+
+/* Reporte de una página por patrocinado */
+.reporte { background: #fff; border: 1px solid var(--linea); border-radius: 8px; padding: 26px 30px; max-width: 1050px; }
+.reporte header { display: flex; gap: 16px; align-items: center; border-bottom: 3px solid var(--azul); padding-bottom: 12px; margin-bottom: 16px; }
+.reporte header img { width: 54px; }
+.reporte header h1 { margin: 2px 0; }
+.reporte header p, .reporte header small { margin: 0; color: var(--gris); }
+.reporte h2 { font-size: 18px; margin: 18px 0 8px; }
+.reporte table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.reporte th { text-align: left; border-bottom: 2px solid var(--azul); padding: 5px 6px; color: var(--azul); }
+.reporte td { border-bottom: 1px solid var(--linea); padding: 5px 6px; vertical-align: top; }
+.reporte .nota { font-size: 12px; color: var(--gris); }
+.reporte .dos-columnas { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.reporte ul { padding-left: 18px; font-size: 13px; margin: 0; }
+.reporte footer { margin-top: 18px; font-size: 11px; color: var(--gris); border-top: 1px solid var(--linea); padding-top: 8px; }
+.migas { background: none; border: 0; color: var(--azul); cursor: pointer; font: inherit; padding: 0; }
+
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  body { background: #fff; }
+  .app { display: block; }
+  .menu, .no-imprimir, .aviso { display: none !important; }
+  main { padding: 0 !important; }
+  .reporte { border: 0; padding: 0; max-width: none; }
+  .reporte .kpis { gap: 8px; }
+  .reporte .kpi b { font-size: 17px; }
+}
