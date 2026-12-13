@@ -33,6 +33,9 @@ docker compose up -d --build        # base de datos + aplicación en http://loca
 Al arrancar, la app aplica las migraciones y carga el caso semilla. La documentación de la API queda en
 http://localhost:8001/api/docs. Puertos distintos a los de Torres BMS (8001 y 5433) para que ambos corran a la vez.
 
+El servicio `respaldo` saca una copia diaria de la base y de los documentos: ver `docs/RESPALDOS.md` para elegir la
+carpeta (archivo `.env`) y para restaurar.
+
 ## Pruebas
 
 ```bash

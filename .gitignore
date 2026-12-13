@@ -10,3 +10,7 @@ dist/
 
 # Jurisprudencia descargada de fuentes oficiales (se guarda en la base, no en Git)
 /jurisprudencia/
+
+# Copias de la base (la carpeta real se elige en .env con TORRES_TDS_RESPALDOS)
+/respaldos/
+*.tar.gz

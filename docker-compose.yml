@@ -31,6 +31,28 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Copia diaria de la base y de los documentos de expedientes (scripts/respaldo.sh). La carpeta de destino se elige
+  # en el archivo .env con TORRES_TDS_RESPALDOS (por ejemplo, la carpeta Torres-TDS/respaldo-base del OneDrive de la
+  # firma); si no se define, las copias quedan en ./respaldos, junto al proyecto (fuera de Git).
+  respaldo:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: torres_tds
+      POSTGRES_USER: torres
+      POSTGRES_PASSWORD: torres_local_dev
+      TZ: America/Guayaquil
+      RESPALDO_HORA: ${RESPALDO_HORA:-20}            # hora local de la copia diaria (20 = 8 de la noche)
+      RESPALDO_CONSERVAR: ${RESPALDO_CONSERVAR:-14}  # cuántas copias se guardan
+    entrypoint: ["sh", "/respaldo.sh"]
+    volumes:
+      - ./scripts/respaldo.sh:/respaldo.sh:ro
+      - ${TORRES_TDS_RESPALDOS:-./respaldos}:/respaldos
+      - expedientes:/expedientes:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   pgdata:
   expedientes:
